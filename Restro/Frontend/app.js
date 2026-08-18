@@ -1,8 +1,26 @@
 // Main application initialization and menu data
 
 // ============================================================
+// Config guard — refuse to start if config.js is missing
+// ============================================================
+if (typeof CONFIG === 'undefined') {
+    document.body.innerHTML = '<div style="font-family:sans-serif;padding:40px;color:#e63946;text-align:center;">' +
+        '<h1>Configuration missing</h1><p>The file <code>config.js</code> was not found or failed to load. ' +
+        'Copy <code>config.example.js</code> to <code>config.js</code> and fill in real values, or configure the ' +
+        'environment variables on your hosting provider. The app will not start without it.</p></div>';
+    throw new Error('FATAL: config.js is missing. The app refused to start.');
+}
+
+// ============================================================
 // Security Utilities
 // ============================================================
+// Generate a short correlation ID for error reporting (no PII)
+function correlationId() {
+    const arr = new Uint8Array(4);
+    crypto.getRandomValues(arr);
+    return Array.from(arr).map(b => b.toString(16).padStart(2, '0')).join('');
+}
+
 const Security = {
     // Generate cryptographically random nonce for Google Identity Services
     _nonce: null,
@@ -25,26 +43,26 @@ const Security = {
 };
 
 const MENU_ITEMS = [
-    { id: 1, name: "Momos", desc: "Steamed dumplings with spicy achar", price: 4.99, emoji: "&#127837;" },
-    { id: 2, name: "Dal Bhat", desc: "Lentil soup with rice, pickles & veggies", price: 5.99, emoji: "&#127834;" },
-    { id: 3, name: "Chow Mein", desc: "Stir-fried noodles with vegetables", price: 4.49, emoji: "&#127836;" },
-    { id: 4, name: "Sel Roti", desc: "Traditional Nepali rice bread ring", price: 3.99, emoji: "&#127838;" },
-    { id: 5, name: "Chatamari", desc: "Newari rice crepe with toppings", price: 5.49, emoji: "&#127839;" },
-    { id: 6, name: "Thukpa", desc: "Tibetan-style noodle soup with chicken", price: 4.99, emoji: "&#127836;" },
-    { id: 7, name: "Newari Khaja Set", desc: "Beaten rice, choyla, bar & achar", price: 6.99, emoji: "&#127834;" },
-    { id: 8, name: "Sekuwa", desc: "Grilled marinated meat skewers", price: 5.99, emoji: "&#127830;" },
-    { id: 9, name: "Gundruk", desc: "Fermented leafy greens with soup", price: 3.49, emoji: "&#129388;" },
-    { id: 10, name: "Yomari", desc: "Sweet steamed dumpling with chaku", price: 3.99, emoji: "&#127847;" },
-    { id: 11, name: "Bara", desc: "Lentil pancake, Newari style", price: 3.49, emoji: "&#127838;" },
-    { id: 12, name: "Dhido & Saag", desc: "Millet dough with mustard greens", price: 4.49, emoji: "&#129388;" },
-    { id: 13, name: "Kwati", desc: "Mixed bean soup, festive special", price: 4.99, emoji: "&#127834;" },
-    { id: 14, name: "Aloo Tama", desc: "Potato & bamboo shoot curry", price: 3.99, emoji: "&#129365;" },
-    { id: 15, name: "Mutton Curry", desc: "Slow-cooked goat meat in spices", price: 7.99, emoji: "&#127830;" },
-    { id: 16, name: "Pork Choila", desc: "Spicy grilled pork with spices", price: 6.49, emoji: "&#127830;" },
-    { id: 17, name: "Juju Dhau", desc: "Famous Bhaktapur creamy yogurt", price: 2.99, emoji: "&#129371;" },
-    { id: 18, name: "Samosa (3pc)", desc: "Crispy pastry with spiced filling", price: 2.99, emoji: "&#127839;" },
-    { id: 19, name: "Lassi", desc: "Traditional yogurt-based drink", price: 2.49, emoji: "&#129380;" },
-    { id: 20, name: "Sikarni", desc: "Spiced yogurt with pepper & cumin", price: 2.99, emoji: "&#129371;" }
+    { id: 1, name: "Momo", desc: "Steamed dumplings with spicy achar", price: 4.99, emoji: "&#127837;", image: "images/momo.jpg" },
+    { id: 2, name: "Dal Bhat", desc: "Lentil soup with rice, pickles & veggies", price: 5.99, emoji: "&#127834;", image: "images/thali.jpg" },
+    { id: 3, name: "Chow Mein", desc: "Stir-fried noodles with vegetables", price: 4.49, emoji: "&#127836;", image: "images/chowmein.jpg" },
+    { id: 4, name: "Sel Roti", desc: "Traditional Nepali rice bread ring", price: 3.99, emoji: "&#127838;", image: "images/selroti.jpg" },
+    { id: 5, name: "Chatamari", desc: "Newari rice crepe with toppings", price: 5.49, emoji: "&#127839;", image: "images/chatamari.jpg" },
+    { id: 6, name: "Thukpa", desc: "Tibetan-style noodle soup with chicken", price: 4.99, emoji: "&#127836;", image: "images/thukpa.jpg" },
+    { id: 7, name: "Newari Khaja Set", desc: "Beaten rice, choyla, bar & achar", price: 6.99, emoji: "&#127834;", image: "images/khaja-set.jpg" },
+    { id: 8, name: "Sekuwa", desc: "Grilled marinated meat skewers", price: 5.99, emoji: "&#127830;", image: "images/sekuwa.jpg" },
+    { id: 9, name: "Gundruk", desc: "Fermented leafy greens with soup", price: 3.49, emoji: "&#129388;", image: "images/gundruk.jpg" },
+    { id: 10, name: "Yomari", desc: "Sweet steamed dumpling with chaku", price: 3.99, emoji: "&#127847;", image: "images/yomari.jpg" },
+    { id: 11, name: "Bara", desc: "Lentil pancake, Newari style", price: 3.49, emoji: "&#127838;", image: "images/bara.jpg" },
+    { id: 12, name: "Dhido & Saag", desc: "Millet dough with mustard greens", price: 4.49, emoji: "&#129388;", image: "images/dhido.jpg" },
+    { id: 13, name: "Kwati", desc: "Mixed bean soup, festive special", price: 4.99, emoji: "&#127834;", image: "images/kwati.jpg" },
+    { id: 14, name: "Aloo Tama", desc: "Potato & bamboo shoot curry", price: 3.99, emoji: "&#129365;", image: "images/potato-curry.jpg" },
+    { id: 15, name: "Mutton Curry", desc: "Slow-cooked goat meat in spices", price: 7.99, emoji: "&#127830;", image: "images/mutton-curry.jpg" },
+    { id: 16, name: "Pork Choila", desc: "Spicy grilled pork with spices", price: 6.49, emoji: "&#127830;", image: "images/grilled-meat.jpg" },
+    { id: 17, name: "Juju Dhau", desc: "Famous Bhaktapur creamy yogurt", price: 2.99, emoji: "&#129371;", image: "images/juju-dhau.jpg" },
+    { id: 18, name: "Samosa (3pc)", desc: "Crispy pastry with spiced filling", price: 2.99, emoji: "&#127839;", image: "images/samosa.jpg" },
+    { id: 19, name: "Lassi", desc: "Traditional yogurt-based drink", price: 2.49, emoji: "&#129380;", image: "images/lassi.jpg" },
+    { id: 20, name: "Sikarni", desc: "Spiced yogurt with pepper & cumin", price: 2.99, emoji: "&#129371;", image: "images/juju-dhau.jpg" }
 ];
 
 // Render menu grid with sanitized output
@@ -54,7 +72,9 @@ function renderMenu() {
 
     container.innerHTML = MENU_ITEMS.map(item => `
         <div class="food-card">
-            <div class="bowl-placeholder">${item.emoji}</div>
+            <div class="bowl-placeholder">
+                ${item.image ? `<img src="${item.image}" alt="${Security.escapeHTML(item.name)}" class="bowl-img">` : item.emoji}
+            </div>
             <div class="card-content">
                 <h3>${Security.escapeHTML(item.name)}</h3>
                 <p>${Security.escapeHTML(item.desc)}</p>
@@ -136,6 +156,19 @@ function setupModals() {
         Auth.signout();
     });
 
+    // Delete Account button
+    document.getElementById('deleteAccountBtn').addEventListener('click', async () => {
+        if (!Auth.isLoggedIn()) return;
+        if (!confirm('Are you sure you want to permanently delete your account and ALL your data (orders, reservations, cart)? This cannot be undone.')) return;
+        if (!confirm('Final warning: this permanently removes your account. Continue?')) return;
+        const result = await Auth.deleteAccount();
+        if (result.success) {
+            showNotification(result.message, 'success');
+        } else {
+            showNotification(result.message, 'error');
+        }
+    });
+
     // Checkout confirmation modal close
     document.getElementById('closeCheckoutModal').addEventListener('click', () => {
         document.getElementById('orderCheckoutModal').style.display = 'none';
@@ -207,10 +240,14 @@ function setupModals() {
         document.getElementById('reservation').scrollIntoView({ behavior: 'smooth' });
     });
 
-    // Backup data button
+    // Backup data button (admin-only: the backup contains ALL users' PII)
     document.getElementById('backupBtn').addEventListener('click', async () => {
         if (!Auth.isLoggedIn()) {
             showNotification('Please sign in first.', 'warning');
+            return;
+        }
+        if (!Auth.getUser().isAdmin) {
+            showNotification('Only the admin can download the full database backup.', 'error');
             return;
         }
         try {
@@ -226,19 +263,33 @@ function setupModals() {
             URL.revokeObjectURL(url);
             showNotification('Backup downloaded successfully!', 'success');
         } catch (e) {
-            showNotification('Backup failed: ' + e.message, 'error');
+            const cid = correlationId();
+            console.error('Backup failed: [REDACTED] (correlation ID ' + cid + ')');
+            showNotification('Backup failed. Please try again. (Ref: ' + cid + ')', 'error');
         }
     });
 
-    // Restore data from file
+    // Restore data from file (admin-only: it REPLACES all database data)
     document.getElementById('restoreFileInput').addEventListener('change', async (e) => {
         if (!Auth.isLoggedIn()) {
             showNotification('Please sign in first.', 'warning');
             e.target.value = '';
             return;
         }
+        if (!Auth.getUser().isAdmin) {
+            showNotification('Only the admin can restore the database.', 'error');
+            e.target.value = '';
+            return;
+        }
         const file = e.target.files[0];
         if (!file) return;
+
+        // Cap restore file size (5 MB) to prevent storage-fill abuse
+        if (file.size > 5 * 1024 * 1024) {
+            showNotification('Backup file is too large (max 5 MB).', 'error');
+            e.target.value = '';
+            return;
+        }
 
         if (!confirm('This will REPLACE all current data with the backup. Continue?')) {
             e.target.value = '';
@@ -260,7 +311,9 @@ function setupModals() {
             Cart.init();
             Tables.renderTables();
         } catch (err) {
-            showNotification('Restore failed: ' + err.message, 'error');
+            const cid = correlationId();
+            console.error('Restore failed: [REDACTED] (correlation ID ' + cid + ')');
+            showNotification('Restore failed: the file is invalid or the data could not be read. (Ref: ' + cid + ')', 'error');
         }
         e.target.value = '';
     });
@@ -296,8 +349,17 @@ function setupModals() {
             document.getElementById('signinModal').style.display = 'none';
             document.getElementById('signinForm').reset();
             Cart.init();
+        } else if (result.locked) {
+            // Locked out after too many attempts — take them to password reset
+            showNotification('Too many failed attempts. Reset your password to get back in.', 'warning');
+            document.getElementById('signinModal').style.display = 'none';
+            document.getElementById('forgotIdentifier').value = emailOrName;
+            document.getElementById('forgotModal').style.display = 'flex';
+            document.getElementById('signinPassword').value = '';
         } else {
             showNotification(result.message, 'error');
+            // Auto-clear the wrong password so the user can retry
+            document.getElementById('signinPassword').value = '';
         }
     });
 
@@ -326,8 +388,9 @@ function setupModals() {
             if (result.maskedPhone) infoText += ` | Phone: ${result.maskedPhone}`;
             document.getElementById('resetAccountInfo').textContent = infoText;
 
-            // Store userId for reset
+            // Store userId + one-time reset token for the reset step
             document.getElementById('resetForm').dataset.userId = result.userId;
+            document.getElementById('resetForm').dataset.resetToken = result.resetToken;
 
             document.getElementById('forgotModal').style.display = 'none';
             document.getElementById('resetModal').style.display = 'flex';
@@ -337,15 +400,18 @@ function setupModals() {
         }
     });
 
-    // Reset Password - close modal
+    // Reset Password - close modal (invalidate the one-time token)
     document.getElementById('closeResetModal').addEventListener('click', () => {
         document.getElementById('resetModal').style.display = 'none';
+        delete document.getElementById('resetForm').dataset.resetToken;
+        delete document.getElementById('resetForm').dataset.userId;
     });
 
     // Reset Password - submit new password
     document.getElementById('resetForm').addEventListener('submit', async (e) => {
         e.preventDefault();
         const userId = parseInt(e.target.dataset.userId);
+        const resetToken = e.target.dataset.resetToken;
         const newPassword = document.getElementById('resetNewPassword').value;
         const confirmPassword = document.getElementById('resetConfirmPassword').value;
 
@@ -354,13 +420,16 @@ function setupModals() {
             return;
         }
 
-        const result = await Auth.resetPassword(userId, newPassword);
+        const result = await Auth.resetPassword(userId, newPassword, resetToken);
         if (result.success) {
             showNotification(result.message, 'success');
             document.getElementById('resetModal').style.display = 'none';
             document.getElementById('resetForm').reset();
-            // Open sign-in so user can log in with new password
-            document.getElementById('signinModal').style.display = 'flex';
+            // The user is signed in automatically after the reset
+            document.getElementById('signinModal').style.display = 'none';
+            delete document.getElementById('resetForm').dataset.resetToken;
+            delete document.getElementById('resetForm').dataset.userId;
+            Cart.init();
         } else {
             showNotification(result.message, 'error');
         }
@@ -638,6 +707,22 @@ async function handleGoogleCredential(response) {
     }
 }
 
+// Password visibility toggles (eye icon on password fields)
+function setupPasswordToggles() {
+    document.querySelectorAll('.password-toggle').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const wrapper = btn.closest('.password-wrapper');
+            if (!wrapper) return;
+            const input = wrapper.querySelector('input[type="password"], input[type="text"]');
+            if (!input) return;
+            const show = input.type === 'password';
+            input.type = show ? 'text' : 'password';
+            wrapper.classList.toggle('visible', show);
+            btn.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+        });
+    });
+}
+
 // Initialize everything
 async function initApp() {
     await DB.init();
@@ -645,6 +730,7 @@ async function initApp() {
     await Cart.init();
     renderMenu();
     setupModals();
+    setupPasswordToggles();
     detectLocation();
     initGoogleSignIn();
     Tables.renderTables();

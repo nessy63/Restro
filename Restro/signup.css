@@ -209,3 +209,45 @@
     outline: none;
     border-color: #e63946;
 }   
+
+/* Password visibility toggle */
+.password-wrapper {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+/* Match the form-level input rules (ID + element) so padding-right wins */
+#signupForm .password-wrapper input, #signinForm .password-wrapper input,
+#checkoutForm .password-wrapper input, #forgotForm .password-wrapper input,
+#resetForm .password-wrapper input {
+    width: 100%;
+    padding-right: 45px; /* leave room for the eye button */
+}
+
+.password-toggle {
+    position: absolute;
+    right: 6px;
+    top: 50%;
+    transform: translateY(-50%);
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    padding: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #888;
+    transition: color 0.2s;
+}
+
+.password-toggle:hover { color: #e63946; }
+.password-toggle svg {
+    width: 20px;
+    height: 20px;
+    display: block;
+}
+
+.password-toggle .eye-off { display: none; }
+.password-wrapper.visible .eye { display: none; }
+.password-wrapper.visible .eye-off { display: block; }

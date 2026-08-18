@@ -47,8 +47,9 @@ const DB = {
                 resolve(this.db);
             };
 
-            request.onerror = (e) => {
-                reject('Database error: ' + e.target.errorCode);
+            request.onerror = () => {
+                // Generic — never expose internal error codes to callers
+                reject('Database could not be opened.');
             };
         });
     },
@@ -137,12 +138,21 @@ const DB = {
     },
 
     // Export all data as JSON backup
+    // Security: password hashes and salts are NEVER exported. Restored accounts
+    // are marked passwordResetRequired so the user resets via Forgot Password.
     async exportBackup() {
         const stores = ['users', 'orders', 'cart', 'reservations'];
         const backup = { version: DB_VERSION, exportedAt: new Date().toISOString(), data: {} };
 
         for (const storeName of stores) {
-            backup.data[storeName] = await this.getAll(storeName);
+            let items = await this.getAll(storeName);
+            if (storeName === 'users') {
+                items = items.map(u => {
+                    const { password, salt, ...safe } = u;
+                    return { ...safe, passwordResetRequired: true };
+                });
+            }
+            backup.data[storeName] = items;
         }
 
         return backup;

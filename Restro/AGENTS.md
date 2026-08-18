@@ -40,7 +40,22 @@ Full-stack restaurant website ("Delicious Restaurant") — static HTML + CSS + v
 - **CSS variable dependency**: `signup.css` uses CSS variables defined only in `ui.html`'s inline `<style>` block.
 - **Menu items are JS data**: The 20 menu items are defined as a `MENU_ITEMS` array in `app.js` and rendered by `renderMenu()`.
 - **Location requires HTTPS or localhost**: Geolocation API only works over HTTPS or on localhost.
-- **No password hashing**: Passwords stored in plain text — fine for local demo, not for production.
+- **bcrypt hashing**: Passwords are hashed with bcrypt (work factor 10, via vendored `bcryptjs` in `Frontend/bcrypt.min.js`). The library exposes itself as `window.dcodeIO.bcrypt` in browsers, so each page loads a one-line alias (`window.bcrypt = window.dcodeIO.bcrypt`) right after the script tag — auth.js/admin.html reference the plain `bcrypt` global. Legacy SHA-256/salt accounts are verified with `_checkStoredPassword` and auto-migrated to bcrypt on next successful sign-in. Password hashes/salts are never stored in localStorage, logged, returned from auth methods, shown in admin raw JSON, or included in backup exports (restored users must reset via Forgot Password).
+- **Login attempt limiting**: 5 failed attempts per user/identifier → 15-minute lockout. Attempt keys in localStorage are SHA-256 hashed so no raw emails/names are stored. When the lockout triggers, the sign-in modal hands off to the Forgot Password flow (identifier pre-filled).
+- **Password reset rate limiting**: Forgot-password lookups and password resets are capped at 3 per hour per identifier/user (separate `resetAttempts:` storage prefix). A successful reset clears the login lockout/attempt counters and signs the user in automatically with the new password.
+- **Signup rate limiting**: Max 5 account creations per hour per browser (global `signupAttempts:` counter) to prevent mass account creation.
+- **One-time reset token**: `forgotPassword` issues a one-time token (stored as SHA-256 hash, 15-min expiry) that `resetPassword` REQUIRES — resetting by raw `userId` alone is rejected.
+- **Google JWT signature verified**: `googleSignIn` verifies the RS256 signature against Google's JWKS (`https://www.googleapis.com/oauth2/v3/certs`, cached 1h) before trusting any claims. Forged/unsigned tokens are rejected.
+- **Session tokens**: `_storeSession` binds a random per-user token (hashed on the user record) so a guessed/mutated `userId` in localStorage cannot create a valid session.
+- **Order prices are trusted, not client-side**: `Orders.confirmOrder` recomputes every line from `MENU_ITEMS` and clamps quantity to 1–20, so tampered cart prices/quantities cannot produce $0 or negative totals.
+- **Payment method + delivery charge**: Checkout asks for a payment method — eSewa or Cash on Delivery (stored on the order as `paymentMethod`, shown in order confirmation/history and the admin panel). A flat $1 delivery charge (`Orders.DELIVERY_CHARGE`) is added to every order's total; `subtotal`/`deliveryCharge`/`total` are stored separately.
+- **Backup/restore is admin-only**: The full-database backup/restore buttons are visible and enforced for `isAdmin` users only (they contain all users' PII). Restore files are capped at 5 MB.
+- **Admin session is token-bound**: `admin.html` stores a SHA-256(pw:timestamp) token in the admin session; setting `{loggedIn:true}` alone no longer grants access.
+- **Config guard**: `build.sh` validates all env vars (`GOOGLE_CLIENT_ID`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`) and refuses to build if any are missing/weak. Generated `config.js` and `config.example.js` throw at runtime if values are missing/placeholder; `app.js` shows a visible error if `config.js` is absent.
+- **Security headers**: `render.yaml` sets HSTS, nosniff, XFO, Referrer-Policy, and CSP on every response; pages carry matching CSP meta tags. CSP allows `self`, Google Identity Services (`accounts.google.com/gsi/`), Nominatim (connect-src), and Google avatar/gstatic images.
+- **Account deletion**: `Auth.deleteAccount()` removes the user record plus their orders, cart items, and reservations.
+- **No cookies**: The app uses no cookies; sessions and attempt counters live in localStorage only.
+- **Third-party data sends**: Google Identity Services receives the OAuth flow (email/name/picture); OpenStreetMap Nominatim receives user GPS coordinates for reverse geocoding (no extra fields).
 - **IndexedDB is origin-scoped**: Data persists per domain/origin.
 
 ## Conventions

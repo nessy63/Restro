@@ -57,7 +57,11 @@ const Cart = {
         }
 
         this.updateUI();
-        showNotification(Security.escapeHTML(menuItem.name) + ' added to cart!', 'success');
+        showNotification(
+            Security.escapeHTML(menuItem.name) + ' added to cart! <button class="notification-cart-btn" onclick="document.getElementById(\'cartModal\').style.display=\'flex\'; Cart.updateUI();">&#128722; View Cart</button>',
+            'success',
+            { html: true }
+        );
     },
 
     async removeItem(cartId) {

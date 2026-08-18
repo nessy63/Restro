@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline' https://accounts.google.com https://apis.google.com https://nominatim.openstreetmap.org; img-src 'self' https://*.googleusercontent.com https://*.gstatic.com data:; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://accounts.google.com;">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/; img-src 'self' data: https://*.googleusercontent.com https://*.gstatic.com; style-src 'self' 'unsafe-inline'; font-src 'self' https://fonts.gstatic.com; connect-src 'self' https://nominatim.openstreetmap.org https://accounts.google.com/gsi/ https://www.googleapis.com; frame-src https://accounts.google.com/gsi/; object-src 'none'; base-uri 'self'; frame-ancestors 'none'">
     <meta http-equiv="X-Content-Type-Options" content="nosniff">
     <meta http-equiv="X-Frame-Options" content="DENY">
     <meta http-equiv="Referrer-Policy" content="strict-origin-when-cross-origin">
@@ -79,6 +79,7 @@
             transition: all 0.3s;
         }
         #signoutBtn:hover { background: rgba(230,57,70,0.1); }
+        #deleteAccountBtn { display: none; }
 
         /* Hero */
         .hero { display: flex; justify-content: space-between; align-items: center; padding: 50px 8%; min-height: 70vh; }
@@ -180,6 +181,31 @@
             color: var(--text-muted); cursor: pointer; background: none; border: none;
         }
         .close-cart:hover { color: var(--primary-red); }
+
+        /* Payment Method */
+        .payment-methods { margin-bottom: 8px; }
+        .payment-title { font-size: 0.85rem; color: var(--text-muted); margin-bottom: 10px; font-weight: 600; }
+        .payment-option {
+            display: flex; align-items: center; gap: 12px;
+            background: rgba(255,255,255,0.04); border: 2px solid #333;
+            border-radius: 12px; padding: 10px 14px; margin-bottom: 10px;
+            cursor: pointer; transition: border-color 0.2s, background 0.2s;
+        }
+        .payment-option:hover { border-color: #555; }
+        .payment-option input[type="radio"] { accent-color: var(--primary-red); width: 18px; height: 18px; flex-shrink: 0; }
+        .payment-option:has(input:checked) { border-color: var(--primary-red); background: rgba(230,57,70,0.08); }
+        .payment-logo { display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+        .payment-logo svg { display: block; border-radius: 6px; }
+        .payment-img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display: block; }
+        .payment-info { display: flex; flex-direction: column; gap: 2px; }
+        .payment-name { font-weight: 700; font-size: 0.95rem; color: var(--text-light); }
+        .payment-desc { font-size: 0.75rem; color: var(--text-muted); }
+
+        /* Checkout Summary */
+        .checkout-summary { background: rgba(255,255,255,0.04); border: 1px solid #333; border-radius: 12px; padding: 12px 14px; margin-bottom: 8px; }
+        .checkout-row { display: flex; justify-content: space-between; font-size: 0.9rem; color: var(--text-muted); padding: 4px 0; }
+        .checkout-total { border-top: 1px solid #333; margin-top: 6px; padding-top: 10px; font-weight: 700; color: var(--text-light); font-size: 1.05rem; }
+        .checkout-total span:last-child { color: var(--primary-red); }
 
         /* Order Confirm Modal */
         .order-confirm-overlay {
@@ -335,13 +361,20 @@
             position: fixed; bottom: 30px; right: 30px; padding: 15px 25px;
             border-radius: 12px; font-size: 0.9rem; font-weight: 500; z-index: 2000;
             transform: translateY(20px); opacity: 0; transition: all 0.3s;
-            max-width: 350px;
+            max-width: 400px; display: flex; align-items: center; gap: 8px;
         }
         .notification.show { transform: translateY(0); opacity: 1; }
         .notification-success { background: rgba(76,175,80,0.9); color: white; }
         .notification-error { background: rgba(230,57,70,0.9); color: white; }
         .notification-warning { background: rgba(255,152,0,0.9); color: white; }
         .notification-info { background: rgba(33,150,243,0.9); color: white; }
+        .notification-cart-btn {
+            background: rgba(255,255,255,0.25); border: 1px solid rgba(255,255,255,0.5);
+            color: white; padding: 5px 12px; border-radius: 8px; margin-left: 12px;
+            cursor: pointer; font-size: 0.85rem; font-weight: 600; vertical-align: middle;
+            transition: background 0.2s;
+        }
+        .notification-cart-btn:hover { background: rgba(255,255,255,0.4); }
 
         @media (max-width: 992px) {
             .hero { flex-direction: column; text-align: center; gap: 50px; }
@@ -390,6 +423,7 @@
                 </label>
             </div>
             <button id="signoutBtn">Sign Out</button>
+            <button id="deleteAccountBtn" class="btn-order-history" style="color:#e63946;" title="Delete my account and all my data">Delete Account</button>
         </div>
     </header>
 
@@ -472,7 +506,13 @@
                 <input type="text" id="signupName" placeholder="Full Name" required>
                 <input type="email" id="signupEmail" placeholder="Email Address" required>
                 <input type="tel" id="signupPhone" placeholder="Phone Number (optional)">
-                <input type="password" id="signupPassword" placeholder="Password (min 8 chars, upper, lower, number)" required>
+                <div class="password-wrapper">
+                    <input type="password" id="signupPassword" placeholder="Password (min 8 chars, upper, lower, number)" required>
+                    <button type="button" class="password-toggle" aria-label="Show password" tabindex="-1">
+                        <svg class="eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                        <svg class="eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+                    </button>
+                </div>
                 <button type="submit" class="btn-submit">Create Account</button>
             </form>
             <div class="divider"><span>or</span></div>
@@ -497,7 +537,13 @@
             <p>Sign in to continue enjoying your experience.</p>
             <form id="signinForm">
                 <input type="text" id="signinEmailOrName" placeholder="Name or Email Address" required>
-                <input type="password" id="signinPassword" placeholder="Password" required>
+                <div class="password-wrapper">
+                    <input type="password" id="signinPassword" placeholder="Password" required>
+                    <button type="button" class="password-toggle" aria-label="Show password" tabindex="-1">
+                        <svg class="eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                        <svg class="eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+                    </button>
+                </div>
                 <button type="submit" class="btn-submit">Sign In</button>
             </form>
             <p style="text-align:center;margin-top:12px;">
@@ -545,7 +591,48 @@
             <p>Enter your phone number and password to confirm.</p>
             <form id="checkoutForm">
                 <input type="tel" id="checkoutPhone" placeholder="Phone Number" required>
-                <input type="password" id="checkoutPassword" placeholder="Enter your password" required>
+                <div class="password-wrapper">
+                    <input type="password" id="checkoutPassword" placeholder="Enter your password" required>
+                    <button type="button" class="password-toggle" aria-label="Show password" tabindex="-1">
+                        <svg class="eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                        <svg class="eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+                    </button>
+                </div>
+                <!-- Payment Method -->
+                <div class="payment-methods">
+                    <p class="payment-title">Payment Method</p>
+                    <label class="payment-option">
+                        <input type="radio" name="paymentMethod" value="esewa" checked>
+                        <span class="payment-logo">
+                            <img src="images/esewa.jpg" alt="eSewa logo" class="payment-img">
+                        </span>
+                        <span class="payment-info">
+                            <span class="payment-name">eSewa</span>
+                            <span class="payment-desc">Pay instantly with your eSewa wallet</span>
+                        </span>
+                    </label>
+                    <label class="payment-option">
+                        <input type="radio" name="paymentMethod" value="cod">
+                        <span class="payment-logo" aria-hidden="true">
+                            <svg viewBox="0 0 48 34" width="48" height="34" focusable="false">
+                                <rect x="1" y="8" width="46" height="20" rx="5" fill="#2e7d32"/>
+                                <rect x="7" y="13" width="34" height="10" rx="2" fill="#e8f5e9"/>
+                                <circle cx="24" cy="18" r="4" fill="#2e7d32"/>
+                                <rect x="10" y="21" width="28" height="1.5" fill="#c8e6c9"/>
+                            </svg>
+                        </span>
+                        <span class="payment-info">
+                            <span class="payment-name">Cash on Delivery</span>
+                            <span class="payment-desc">Pay in cash when your order arrives</span>
+                        </span>
+                    </label>
+                </div>
+                <!-- Order Summary -->
+                <div class="checkout-summary">
+                    <div class="checkout-row"><span>Subtotal</span><span id="checkoutSubtotal">$0.00</span></div>
+                    <div class="checkout-row"><span>Delivery Charge</span><span id="checkoutDeliveryCharge">$1.00</span></div>
+                    <div class="checkout-row checkout-total"><span>Total</span><span id="checkoutTotal">$0.00</span></div>
+                </div>
                 <button type="submit" class="btn-submit">&#10003; Confirm & Place Order</button>
             </form>
         </div>
@@ -615,8 +702,20 @@
             <h2>Reset Password</h2>
             <p id="resetAccountInfo"></p>
             <form id="resetForm">
-                <input type="password" id="resetNewPassword" placeholder="New Password (min 8, upper, lower, number)" required>
-                <input type="password" id="resetConfirmPassword" placeholder="Confirm New Password" required>
+                <div class="password-wrapper">
+                    <input type="password" id="resetNewPassword" placeholder="New Password (min 8, upper, lower, number)" required>
+                    <button type="button" class="password-toggle" aria-label="Show password" tabindex="-1">
+                        <svg class="eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                        <svg class="eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+                    </button>
+                </div>
+                <div class="password-wrapper">
+                    <input type="password" id="resetConfirmPassword" placeholder="Confirm New Password" required>
+                    <button type="button" class="password-toggle" aria-label="Show password" tabindex="-1">
+                        <svg class="eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                        <svg class="eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+                    </button>
+                </div>
                 <button type="submit" class="btn-submit">Reset Password</button>
             </form>
         </div>
@@ -629,6 +728,9 @@
     <script src="config.js"></script>
 
     <!-- Scripts -->
+    <script src="Frontend/bcrypt.min.js"></script>
+    <!-- bcrypt.min.js exposes itself as dcodeIO.bcrypt in browsers; alias it so auth.js/admin.html can use `bcrypt` -->
+    <script>window.bcrypt = window.dcodeIO.bcrypt;</script>
     <script src="Frontend/db.js"></script>
     <script src="Frontend/auth.js"></script>
     <script src="Frontend/cart.js"></script>

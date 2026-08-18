@@ -35,6 +35,20 @@
             background-color: #0a0a0a; color: white; font-size: 1rem;
         }
         .admin-login-form input:focus { outline: none; border-color: var(--primary-red); }
+        /* Password visibility toggle */
+        .password-wrapper { position: relative; display: flex; align-items: center; }
+        .password-wrapper input { width: 100%; padding-right: 45px; }
+        .password-toggle {
+            position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
+            background: transparent; border: none; cursor: pointer; padding: 8px;
+            display: flex; align-items: center; justify-content: center;
+            color: #888; transition: color 0.2s;
+        }
+        .password-toggle:hover { color: var(--primary-red); }
+        .password-toggle svg { width: 20px; height: 20px; display: block; }
+        .password-toggle .eye-off { display: none; }
+        .password-wrapper.visible .eye { display: none; }
+        .password-wrapper.visible .eye-off { display: block; }
         .admin-login-form button {
             background: linear-gradient(135deg, #e63946, #c1121f);
             color: white; padding: 15px; border: none; border-radius: 10px;
@@ -134,7 +148,13 @@
         <p>Enter admin credentials to access the dashboard.</p>
         <form class="admin-login-form" id="adminLoginForm">
             <input type="email" id="adminEmail" placeholder="Admin Email" required>
-            <input type="password" id="adminPassword" placeholder="Admin Password" required>
+            <div class="password-wrapper">
+                <input type="password" id="adminPassword" placeholder="Admin Password" required>
+                <button type="button" class="password-toggle" aria-label="Show password" tabindex="-1">
+                    <svg class="eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                    <svg class="eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+                </button>
+            </div>
             <button type="submit">Sign In</button>
         </form>
         <p class="login-error" id="loginError">Invalid admin credentials.</p>
@@ -182,6 +202,7 @@
                         <th>Phone</th>
                         <th>Items</th>
                         <th>Total</th>
+                        <th>Payment</th>
                         <th>Location</th>
                         <th>Status</th>
                         <th>Actions</th>
@@ -270,6 +291,9 @@
     </div>
 
     <script src="config.js"></script>
+    <script src="Frontend/bcrypt.min.js"></script>
+    <!-- bcrypt.min.js exposes itself as dcodeIO.bcrypt in browsers; alias it so the admin code can use `bcrypt` -->
+    <script>window.bcrypt = window.dcodeIO.bcrypt;</script>
     <script src="Frontend/db.js"></script>
     <script>
         // ============================================================
@@ -279,13 +303,10 @@
         const ADMIN_PASSWORD_HASH = null; // Will be computed on first login
         const ADMIN_SESSION_KEY = 'adminSession';
 
-        // Hash password for comparison
-        async function hashPassword(password, salt) {
-            const encoder = new TextEncoder();
-            const data = encoder.encode(salt + password);
-            const hashBuffer = await crypto.subtle.digest('SHA-256', data);
-            const hashArray = Array.from(new Uint8Array(hashBuffer));
-            return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+        // Hash password with bcrypt (never store plaintext or fast hashes)
+        function hashPassword(password) {
+            if (typeof bcrypt === 'undefined') throw new Error('bcrypt library not loaded');
+            return bcrypt.hashSync(password, 10);
         }
 
         // Simple notification
@@ -379,23 +400,39 @@
             return false;
         }
 
+        // CRITICAL FIX: the admin session is now bound to a token derived from the
+        // password, so simply setting {loggedIn:true} in localStorage no longer
+        // grants access. The token is a SHA-256 of (password + timestamp).
+        async function adminSessionToken(password, timestamp) {
+            const encoder = new TextEncoder();
+            const data = encoder.encode(password + ':' + timestamp);
+            const hashBuffer = await crypto.subtle.digest('SHA-256', data);
+            return Array.from(new Uint8Array(hashBuffer)).map(b => b.toString(16).padStart(2, '0')).join('');
+        }
+
         // Check if admin is logged in
-        function isAdminLoggedIn() {
+        async function isAdminLoggedIn() {
             const session = localStorage.getItem(ADMIN_SESSION_KEY);
             if (!session) return false;
             try {
                 const data = JSON.parse(session);
-                return data.loggedIn === true && (Date.now() - data.timestamp < 12 * 60 * 60 * 1000);
+                if (data.loggedIn !== true) return false;
+                if (Date.now() - data.timestamp > 12 * 60 * 60 * 1000) return false;
+                // Verify the session token matches what a real login would produce
+                const expected = await adminSessionToken(CONFIG.ADMIN_PASSWORD, data.timestamp);
+                return data.token === expected;
             } catch { return false; }
         }
 
-        function adminLogin(email, password) {
+        async function adminLogin(email, password) {
             // Compare against configured admin credentials
             if (email === ADMIN_EMAIL && password === CONFIG.ADMIN_PASSWORD) {
+                const timestamp = Date.now();
+                const token = await adminSessionToken(password, timestamp);
                 localStorage.setItem(ADMIN_SESSION_KEY, JSON.stringify({
                     loggedIn: true,
-                    email: email,
-                    timestamp: Date.now()
+                    timestamp: timestamp,
+                    token: token
                 }));
                 return true;
             }
@@ -461,7 +498,7 @@
 
             // Orders table
             document.getElementById('ordersBody').innerHTML = orders.length === 0
-                ? '<tr><td colspan="9" class="empty-msg">No orders placed yet.</td></tr>'
+                ? '<tr><td colspan="10" class="empty-msg">No orders placed yet.</td></tr>'
                 : orders.sort((a, b) => new Date(b.date) - new Date(a.date)).map(o => `
                     <tr>
                         <td><strong>#${o.id}</strong></td>
@@ -469,6 +506,7 @@
                         <td>${escapeHTML(o.userPhone || '-')}</td>
                         <td class="items-cell"><ul>${o.items.map(i => `<li>${escapeHTML(i.name)} x${i.quantity} ($${i.subtotal.toFixed(2)})</li>`).join('')}</ul></td>
                         <td><strong>$${o.total.toFixed(2)}</strong></td>
+                        <td>${escapeHTML(o.paymentMethod === 'esewa' ? 'eSewa' : o.paymentMethod === 'cod' ? 'Cash on Delivery' : '-')}</td>
                         <td class="location-cell">${escapeHTML(o.location.address)}</td>
                         <td>${getStatusIcon(o.status, o)}</td>
                         <td>
@@ -531,8 +569,15 @@
                     </tr>
                 `).join('');
 
-            // Raw JSON
-            document.getElementById('rawJson').textContent = JSON.stringify(allData, null, 2);
+            // Raw JSON — strip password hashes/salts before displaying
+            const rawForDisplay = {
+                ...allData,
+                users: allData.users.map(u => {
+                    const { password, salt, ...safe } = u;
+                    return { ...safe, password: '[REDACTED]' };
+                })
+            };
+            document.getElementById('rawJson').textContent = JSON.stringify(rawForDisplay, null, 2);
         }
 
         function escapeHTML(str) {
@@ -554,15 +599,16 @@
         // ============================================================
         // Event Listeners
         // ============================================================
-        document.getElementById('adminLoginForm').addEventListener('submit', (e) => {
+        document.getElementById('adminLoginForm').addEventListener('submit', async (e) => {
             e.preventDefault();
             const email = document.getElementById('adminEmail').value.trim();
             const password = document.getElementById('adminPassword').value;
 
-            if (adminLogin(email, password)) {
+            if (await adminLogin(email, password)) {
                 showDashboard();
             } else {
                 document.getElementById('loginError').style.display = 'block';
+                document.getElementById('adminPassword').value = ''; // clear wrong password
             }
         });
 
@@ -613,19 +659,10 @@
             // Seed admin user if not exists
             const existingAdmin = await DB.getOneByIndex('users', 'email', ADMIN_EMAIL);
             if (!existingAdmin) {
-                const salt = Array.from(crypto.getRandomValues(new Uint8Array(16)))
-                    .map(b => b.toString(16).padStart(2, '0')).join('');
-                const encoder = new TextEncoder();
-                const data = encoder.encode(salt + CONFIG.ADMIN_PASSWORD);
-                const hashBuffer = await crypto.subtle.digest('SHA-256', data);
-                const hashedPassword = Array.from(new Uint8Array(hashBuffer))
-                    .map(b => b.toString(16).padStart(2, '0')).join('');
-
                 await DB.add('users', {
                     name: 'Admin',
                     email: ADMIN_EMAIL,
-                    password: hashedPassword,
-                    salt: salt,
+                    password: hashPassword(CONFIG.ADMIN_PASSWORD), // bcrypt
                     phone: '',
                     isAdmin: true,
                     provider: 'local',
@@ -634,10 +671,24 @@
             }
 
             // Check if already logged in
-            if (isAdminLoggedIn()) {
+            if (await isAdminLoggedIn()) {
                 showDashboard();
             }
         }
+
+        // Password visibility toggle (eye icon)
+        document.querySelectorAll('.password-toggle').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const wrapper = btn.closest('.password-wrapper');
+                if (!wrapper) return;
+                const input = wrapper.querySelector('input[type="password"], input[type="text"]');
+                if (!input) return;
+                const show = input.type === 'password';
+                input.type = show ? 'text' : 'password';
+                wrapper.classList.toggle('visible', show);
+                btn.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+            });
+        });
 
         initAdmin();
     </script>
