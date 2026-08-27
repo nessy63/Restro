@@ -6,6 +6,12 @@ services:
     staticPublishPath: ./Restro
     routes:
       - type: rewrite
+        source: /reservation.html
+        destination: /reservation.html
+      - type: rewrite
+        source: /admin.html
+        destination: /admin.html
+      - type: rewrite
         source: /*
         destination: /index.html
     headers:
