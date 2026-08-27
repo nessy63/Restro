@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/; img-src 'self' data: https://*.googleusercontent.com https://*.gstatic.com; style-src 'self' 'unsafe-inline'; font-src 'self' https://fonts.gstatic.com; connect-src 'self' https://nominatim.openstreetmap.org https://accounts.google.com/gsi/ https://www.googleapis.com; frame-src https://accounts.google.com/gsi/; object-src 'none'; base-uri 'self'; frame-ancestors 'none'">
+    <meta http-equiv="X-Content-Type-Options" content="nosniff">
+    <meta http-equiv="X-Frame-Options" content="DENY">
+    <meta http-equiv="Referrer-Policy" content="strict-origin-when-cross-origin">
+    <title>Reserve a Table - Delicious Restaurant</title>
+    <link rel="stylesheet" href="signup.css">
+    <style>
+        :root {
+            --bg-dark: #121212;
+            --bg-card: #1e1e1e;
+            --primary-red: #e63946;
+            --text-light: #f1faee;
+            --text-muted: #a8dadc;
+            --font-serif: 'Playfair Display', serif;
+            --font-sans: 'Inter', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            background-color: var(--bg-dark);
+            color: var(--text-light);
+            font-family: var(--font-sans);
+            background-image: radial-gradient(circle at 100% 0%, #1e1e1e 0%, #121212 50%);
+        }
+
+        /* Header */
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 30px 8%;
+            position: relative;
+        }
+        .logo { font-family: var(--font-serif); font-size: 1.8rem; font-weight: bold; color: var(--text-light); text-decoration: none; }
+        .logo span { color: var(--primary-red); }
+        nav ul { display: flex; list-style: none; gap: 30px; }
+        nav ul li a { color: var(--text-light); text-decoration: none; font-weight: 500; transition: color 0.3s; }
+        nav ul li a:hover { color: var(--primary-red); }
+        .nav-actions { display: flex; align-items: center; gap: 15px; }
+        .btn-signup {
+            background: linear-gradient(135deg, #ff4b2b, #ff416c);
+            color: white; border: none; padding: 10px 25px; border-radius: 25px;
+            cursor: pointer; font-weight: bold; transition: transform 0.3s, box-shadow 0.3s;
+        }
+        .btn-signup:hover { transform: translateY(-2px); box-shadow: 0 5px 15px rgba(255, 65, 108, 0.4); }
+
+        /* Cart Icon */
+        .cart-icon-wrapper { position: relative; cursor: pointer; font-size: 1.3rem; padding: 8px; }
+        .cart-badge {
+            position: absolute; top: 0; right: 0;
+            background: var(--primary-red); color: white; font-size: 0.7rem; font-weight: bold;
+            width: 18px; height: 18px; border-radius: 50%;
+            display: none; align-items: center; justify-content: center;
+        }
+
+        /* User Greeting */
+        #userGreeting {
+            display: none; align-items: center; gap: 10px;
+            background: rgba(255,255,255,0.05); padding: 8px 16px; border-radius: 25px;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        #userGreeting .user-icon { font-size: 1.2rem; }
+        #userGreeting .user-name { font-weight: 600; font-size: 0.9rem; color: var(--text-light); }
+        .btn-order-history {
+            background: transparent; border: 1px solid rgba(255,255,255,0.2); color: white;
+            padding: 8px 14px; border-radius: 20px; cursor: pointer; font-size: 0.8rem;
+            transition: all 0.3s;
+        }
+        .btn-order-history:hover { border-color: var(--primary-red); color: var(--primary-red); }
+        #signoutBtn {
+            display: none; background: transparent; border: 1px solid rgba(255,65,108,0.3); color: #e63946;
+            padding: 8px 14px; border-radius: 20px; cursor: pointer; font-size: 0.8rem;
+            transition: all 0.3s;
+        }
+        #signoutBtn:hover { background: rgba(230,57,70,0.1); }
+        #deleteAccountBtn { display: none; }
+
+        /* Hero */
+        .hero { display: flex; justify-content: space-between; align-items: center; padding: 50px 8%; min-height: 50vh; }
+        .hero-content { flex: 1; max-width: 500px; }
+        .hero-content h1 { font-family: var(--font-serif); font-size: 3.5rem; line-height: 1.1; margin-bottom: 20px; }
+        .hero-content p { color: var(--text-muted); font-size: 1rem; margin-bottom: 30px; line-height: 1.6; }
+        .btn-back-home {
+            display: inline-block; padding: 12px 28px; border-radius: 30px; text-decoration: none;
+            font-size: 0.95rem; font-weight: 600; transition: all 0.3s;
+            background: rgba(255,255,255,0.1); color: var(--text-light); border: 1px solid rgba(255,255,255,0.2);
+        }
+        .btn-back-home:hover { background: rgba(255,255,255,0.2); border-color: var(--primary-red); color: var(--primary-red); }
+        .hero-image { flex: 1; display: flex; justify-content: flex-end; }
+        .hero-dish-img {
+            width: 400px; height: 400px; border-radius: 50%; object-fit: cover;
+            border: 4px solid rgba(230, 57, 70, 0.3);
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.4);
+        }
+
+        /* Reservation Section */
+        .reservation-section { padding: 80px 8%; }
+        .reservation-header { text-align: center; margin-bottom: 60px; }
+        .reservation-header h2 { font-family: var(--font-serif); font-size: 2.5rem; }
+        .reservation-header p { color: var(--text-muted); margin-top: 10px; font-size: 0.95rem; }
+        .tables-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 30px;
+            max-width: 900px;
+            margin: 0 auto;
+        }
+        .table-card {
+            background: var(--bg-card);
+            border-radius: 16px;
+            padding: 30px 20px;
+            text-align: center;
+            border: 2px solid #2a2a2a;
+            transition: all 0.3s;
+            cursor: pointer;
+            position: relative;
+        }
+        .table-card:hover { transform: translateY(-5px); border-color: #444; }
+        .table-card.empty { border-color: rgba(230,57,70,0.4); }
+        .table-card.booked { border-color: rgba(76,175,80,0.4); }
+        .table-status-icon {
+            width: 50px; height: 50px;
+            border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            margin: 0 auto 15px;
+            font-size: 1.5rem;
+        }
+        .table-card.empty .table-status-icon {
+            background: rgba(230,57,70,0.15);
+            color: #e63946;
+        }
+        .table-card.booked .table-status-icon {
+            background: rgba(76,175,80,0.15);
+            color: #4caf50;
+        }
+        .table-card h3 { font-size: 1.1rem; margin-bottom: 5px; }
+        .table-card .table-seats { color: var(--text-muted); font-size: 0.85rem; margin-bottom: 10px; }
+        .table-card .table-status-text { font-weight: 600; font-size: 0.85rem; }
+        .table-card.empty .table-status-text { color: #e63946; }
+        .table-card.booked .table-status-text { color: #4caf50; }
+        .table-card .btn-reserve {
+            margin-top: 12px; padding: 8px 20px;
+            border-radius: 20px; border: none;
+            font-size: 0.85rem; font-weight: 600; cursor: pointer;
+            transition: all 0.3s;
+        }
+        .table-card.empty .btn-reserve {
+            background: var(--primary-red); color: white;
+        }
+        .table-card.empty .btn-reserve:hover { background: #c1121f; }
+        .table-card.booked .btn-reserve {
+            background: transparent; border: 1px solid #e63946; color: #e63946;
+        }
+        .table-card.booked .btn-reserve:hover { background: rgba(230,57,70,0.1); }
+
+        /* Reservation Modal */
+        .reservation-modal {
+            display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.85); z-index: 1100;
+            justify-content: center; align-items: center;
+        }
+        .reservation-modal-content {
+            background: var(--bg-card); border-radius: 20px; padding: 40px;
+            width: 90%; max-width: 450px; border: 1px solid #333;
+        }
+        .reservation-modal-content h2 { font-family: var(--font-serif); margin-bottom: 5px; }
+        .reservation-modal-content .subtitle { color: var(--text-muted); font-size: 0.9rem; margin-bottom: 25px; }
+        .reservation-modal-content input,
+        .reservation-modal-content select {
+            width: 100%; padding: 14px; margin-bottom: 15px;
+            border-radius: 10px; border: 1px solid #444;
+            background: #0a0a0a; color: white; font-size: 0.95rem;
+        }
+        .reservation-modal-content input:focus,
+        .reservation-modal-content select:focus { outline: none; border-color: var(--primary-red); }
+        .reservation-modal-content .btn-submit {
+            width: 100%; padding: 14px;
+            background: linear-gradient(135deg, #e63946, #c1121f);
+            color: white; border: none; border-radius: 10px;
+            font-size: 1rem; font-weight: bold; cursor: pointer; margin-top: 5px;
+        }
+        .reservation-modal-content .btn-submit:hover { opacity: 0.9; }
+        .reservation-modal-content .close-reservation {
+            position: absolute; top: 15px; right: 20px;
+            font-size: 1.5rem; color: var(--text-muted); cursor: pointer;
+            background: none; border: none;
+        }
+        .reservation-modal-content .close-reservation:hover { color: var(--primary-red); }
+        .reservation-info { font-size: 0.8rem; color: var(--text-muted); margin-top: 12px; text-align: center; }
+
+        /* Footer */
+        footer { background-color: #0a0a0a; padding: 60px 8% 30px; margin-top: 50px; border-top: 1px solid #222; }
+        .footer-content { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 40px; margin-bottom: 40px; }
+        .footer-col h4 { font-family: var(--font-serif); font-size: 1.5rem; margin-bottom: 20px; color: var(--text-light); }
+        .footer-col p { color: var(--text-muted); margin-bottom: 10px; font-size: 0.9rem; line-height: 1.6; }
+        .footer-col ul { list-style: none; }
+        .footer-col ul li { margin-bottom: 10px; }
+        .footer-col ul li a { color: var(--text-muted); text-decoration: none; font-size: 0.9rem; transition: color 0.3s; }
+        .footer-col ul li a:hover { color: var(--primary-red); }
+        .footer-bottom { text-align: center; padding-top: 20px; border-top: 1px solid #222; color: #555; font-size: 0.85rem; }
+
+        /* Notification */
+        .notification {
+            position: fixed; bottom: 30px; right: 30px; padding: 15px 25px;
+            border-radius: 12px; font-size: 0.9rem; font-weight: 500; z-index: 2000;
+            transform: translateY(20px); opacity: 0; transition: all 0.3s;
+            max-width: 400px; display: flex; align-items: center; gap: 8px;
+        }
+        .notification.show { transform: translateY(0); opacity: 1; }
+        .notification-success { background: rgba(76,175,80,0.9); color: white; }
+        .notification-error { background: rgba(230,57,70,0.9); color: white; }
+        .notification-warning { background: rgba(255,152,0,0.9); color: white; }
+        .notification-info { background: rgba(33,150,243,0.9); color: white; }
+
+        @media (max-width: 992px) {
+            .hero { flex-direction: column; text-align: center; gap: 30px; }
+            .hero-content h1 { font-size: 2.5rem; }
+            .hero-dish-img { width: 300px; height: 300px; }
+            .tables-grid { grid-template-columns: repeat(2, 1fr); }
+            nav ul { display: none; }
+        }
+        @media (max-width: 600px) {
+            .tables-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Header Navigation -->
+    <header>
+        <a href="index.html" class="logo">Delicious <span>Restaurant</span></a>
+        <nav>
+            <ul>
+                <li><a href="index.html">Home</a></li>
+                <li><a href="index.html#menu">Menu</a></li>
+                <li><a href="reservation.html">Reserve</a></li>
+                <li><a href="index.html#footer">Contact</a></li>
+            </ul>
+        </nav>
+        <div class="nav-actions">
+            <div class="cart-icon-wrapper" id="cartIconBtn">
+                &#128722;
+                <span class="cart-badge" id="cartCount">0</span>
+            </div>
+            <button class="btn-signin">Sign In</button>
+            <button class="btn-signup">Sign Up</button>
+
+            <div id="userGreeting">
+                <span class="user-icon">&#128100;</span>
+                <span class="user-name"></span>
+                <button class="btn-order-history" id="orderHistoryBtn">My Orders</button>
+            </div>
+            <button id="signoutBtn">Sign Out</button>
+            <button id="deleteAccountBtn" class="btn-order-history" style="color:#e63946;" title="Delete my account and all my data">Delete Account</button>
+        </div>
+    </header>
+
+    <!-- Hero Section -->
+    <section class="hero" id="hero">
+        <div class="hero-content">
+            <h1>Reserve Your Perfect Table</h1>
+            <p>Choose a table and book your spot for a perfect dining experience. Walk in or reserve ahead — your seat awaits.</p>
+            <a href="index.html" class="btn-back-home">&larr; Back to Home</a>
+        </div>
+        <div class="hero-image">
+            <img src="images/thakali.jpg" alt="Delicious Thali - Our Signature Dish" class="hero-dish-img">
+        </div>
+    </section>
+
+    <!-- Table Reservation Section -->
+    <section class="reservation-section" id="reservation">
+        <div class="reservation-header">
+            <h2>Reserve Your Table</h2>
+            <p>Choose a table and book your spot for a perfect dining experience.</p>
+        </div>
+        <div class="tables-grid" id="tablesGrid"></div>
+    </section>
+
+    <!-- Footer -->
+    <footer id="footer">
+        <div class="footer-content">
+            <div class="footer-col">
+                <h4>Delicious Restaurant</h4>
+                <p>Bringing you the finest culinary experiences with fresh ingredients and masterful recipes.</p>
+            </div>
+            <div class="footer-col">
+                <h4>Quick Links</h4>
+                <ul>
+                    <li><a href="index.html">Home</a></li>
+                    <li><a href="index.html#menu">View Menu</a></li>
+                    <li><a href="#">About Us</a></li>
+                    <li><a href="reservation.html">Reservations</a></li>
+                </ul>
+            </div>
+            <div class="footer-col">
+                <h4>Contact Us</h4>
+                <p>Email: deliciousrestro@gmail.com</p>
+                <p>Phone: +977 9767980088</p>
+                <p>Address: Tulsipur, Dang, Nepal</p>
+            </div>
+            <div class="footer-col">
+                <h4>Opening Hours</h4>
+                <p>Sun - Sat: 6:00 AM - 10:00 PM</p>
+            </div>
+        </div>
+        <div class="footer-bottom">&copy; 2026 Delicious Restaurant. All rights reserved.</div>
+    </footer>
+
+    <!-- ====== MODALS ====== -->
+
+    <!-- Sign Up Modal -->
+    <div id="signupModal" class="modal-overlay">
+        <div class="modal-content">
+            <span class="close-btn" id="closeSignup">&times;</span>
+            <h2>Join Delicious</h2>
+            <p>Create an account for faster checkout.</p>
+            <form id="signupForm">
+                <input type="text" id="signupName" placeholder="Full Name" required>
+                <input type="email" id="signupEmail" placeholder="Email Address" required>
+                <input type="tel" id="signupPhone" placeholder="Phone Number (optional)">
+                <div class="password-wrapper">
+                    <input type="password" id="signupPassword" placeholder="Password (min 8 chars, upper, lower, number)" required>
+                    <button type="button" class="password-toggle" aria-label="Show password" tabindex="-1">
+                        <svg class="eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                        <svg class="eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+                    </button>
+                </div>
+                <button type="submit" class="btn-submit">Create Account</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Sign In Modal -->
+    <div id="signinModal" class="modal-overlay">
+        <div class="modal-content">
+            <span class="close-btn" id="closeSignin">&times;</span>
+            <h2>Welcome Back</h2>
+            <p>Sign in to continue enjoying your experience.</p>
+            <form id="signinForm">
+                <input type="text" id="signinEmailOrName" placeholder="Name or Email Address" required>
+                <div class="password-wrapper">
+                    <input type="password" id="signinPassword" placeholder="Password" required>
+                    <button type="button" class="password-toggle" aria-label="Show password" tabindex="-1">
+                        <svg class="eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                        <svg class="eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+                    </button>
+                </div>
+                <button type="submit" class="btn-submit">Sign In</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Reservation Modal -->
+    <div id="reservationModal" class="reservation-modal">
+        <div class="reservation-modal-content" style="position:relative;">
+            <button class="close-reservation" id="closeReservationModal">&times;</button>
+            <h2>Reserve Table</h2>
+            <p class="subtitle" id="reservationTableLabel">Table #1</p>
+            <form id="reservationForm">
+                <input type="text" id="resName" placeholder="Full Name" required>
+                <input type="tel" id="resPhone" placeholder="Phone Number" required>
+                <input type="date" id="resDate" required>
+                <input type="time" id="resTime" required>
+                <select id="resGuests" required>
+                    <option value="">Number of Guests</option>
+                    <option value="1">1 Person</option>
+                    <option value="2">2 People</option>
+                    <option value="3">3 People</option>
+                    <option value="4">4 People</option>
+                    <option value="5">5 People</option>
+                    <option value="6">6 People</option>
+                </select>
+                <button type="submit" class="btn-submit">Confirm Reservation</button>
+            </form>
+            <p class="reservation-info">Reservations are for dining-in only.</p>
+        </div>
+    </div>
+
+    <!-- Config (gitignored — holds secrets) -->
+    <script src="config.js"></script>
+
+    <!-- Scripts -->
+    <script src="Frontend/bcrypt.min.js"></script>
+    <script>window.bcrypt = window.dcodeIO.bcrypt;</script>
+    <script src="Frontend/db.js"></script>
+    <script src="Frontend/auth.js"></script>
+    <script src="Frontend/cart.js"></script>
+    <script src="Frontend/orders.js"></script>
+    <script src="Frontend/app.js"></script>
+</body>
+</html>

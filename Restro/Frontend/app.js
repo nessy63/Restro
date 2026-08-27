@@ -111,17 +111,25 @@ function openSigninModal() {
     document.getElementById('signinModal').style.display = 'flex';
 }
 
+// Helper: safely attach event listener only if element exists
+function onId(id, event, handler) {
+    var el = document.getElementById(id);
+    if (el) el.addEventListener(event, handler);
+}
+
 // Modal event listeners
 function setupModals() {
     // Sign Up
-    document.querySelector('.btn-signup').addEventListener('click', openSignupModal);
-    document.getElementById('closeSignup').addEventListener('click', () => {
+    var signupBtn = document.querySelector('.btn-signup');
+    if (signupBtn) signupBtn.addEventListener('click', openSignupModal);
+    onId('closeSignup', 'click', function() {
         document.getElementById('signupModal').style.display = 'none';
     });
 
     // Sign In
-    document.querySelector('.btn-signin').addEventListener('click', openSigninModal);
-    document.getElementById('closeSignin').addEventListener('click', () => {
+    var signinBtn = document.querySelector('.btn-signin');
+    if (signinBtn) signinBtn.addEventListener('click', openSigninModal);
+    onId('closeSignin', 'click', function() {
         document.getElementById('signinModal').style.display = 'none';
     });
 
@@ -136,28 +144,28 @@ function setupModals() {
     });
 
     // Cart icon click
-    document.getElementById('cartIconBtn').addEventListener('click', () => {
+    onId('cartIconBtn', 'click', function() {
         Cart.updateUI();
         document.getElementById('cartModal').style.display = 'flex';
     });
 
     // Close cart button
-    document.getElementById('closeCartBtn').addEventListener('click', () => {
+    onId('closeCartBtn', 'click', function() {
         document.getElementById('cartModal').style.display = 'none';
     });
 
     // Order history button
-    document.getElementById('orderHistoryBtn').addEventListener('click', () => {
+    onId('orderHistoryBtn', 'click', function() {
         Orders.showOrderHistory();
     });
 
     // Signout button
-    document.getElementById('signoutBtn').addEventListener('click', () => {
+    onId('signoutBtn', 'click', function() {
         Auth.signout();
     });
 
     // Delete Account button
-    document.getElementById('deleteAccountBtn').addEventListener('click', async () => {
+    onId('deleteAccountBtn', 'click', async function() {
         if (!Auth.isLoggedIn()) return;
         if (!confirm('Are you sure you want to permanently delete your account and ALL your data (orders, reservations, cart)? This cannot be undone.')) return;
         if (!confirm('Final warning: this permanently removes your account. Continue?')) return;
@@ -170,28 +178,28 @@ function setupModals() {
     });
 
     // Checkout confirmation modal close
-    document.getElementById('closeCheckoutModal').addEventListener('click', () => {
+    onId('closeCheckoutModal', 'click', function() {
         document.getElementById('orderCheckoutModal').style.display = 'none';
     });
 
     // Checkout confirmation form submit
-    document.getElementById('checkoutForm').addEventListener('submit', async (e) => {
+    onId('checkoutForm', 'submit', async function(e) {
         e.preventDefault();
         await Orders.confirmOrder();
     });
 
     // Order confirmation close button
-    document.getElementById('closeOrderConfirmBtn').addEventListener('click', () => {
+    onId('closeOrderConfirmBtn', 'click', function() {
         document.getElementById('orderConfirmModal').style.display = 'none';
     });
 
     // Order history close button
-    document.getElementById('closeOrderHistoryBtn').addEventListener('click', () => {
+    onId('closeOrderHistoryBtn', 'click', function() {
         document.getElementById('orderHistoryModal').style.display = 'none';
     });
 
     // Checkout button
-    document.getElementById('checkoutBtn').addEventListener('click', () => {
+    onId('checkoutBtn', 'click', function() {
         if (!Auth.isLoggedIn()) {
             showNotification('Please sign in to place an order.', 'warning');
             return;
@@ -205,8 +213,9 @@ function setupModals() {
     });
 
     // Discover menu button
-    document.getElementById('discoverMenuBtn').addEventListener('click', () => {
-        document.getElementById('menu').scrollIntoView({ behavior: 'smooth' });
+    onId('discoverMenuBtn', 'click', function() {
+        var menuEl = document.getElementById('menu');
+        if (menuEl) menuEl.scrollIntoView({ behavior: 'smooth' });
     });
 
     // Close modals on Escape key
@@ -223,25 +232,26 @@ function setupModals() {
     });
 
     // Reservation modal
-    document.getElementById('closeReservationModal').addEventListener('click', () => {
+    onId('closeReservationModal', 'click', function() {
         document.getElementById('reservationModal').style.display = 'none';
     });
-    document.getElementById('reservationModal').addEventListener('click', (e) => {
+    onId('reservationModal', 'click', function(e) {
         if (e.target === document.getElementById('reservationModal')) {
             document.getElementById('reservationModal').style.display = 'none';
         }
     });
-    document.getElementById('reservationForm').addEventListener('submit', (e) => {
+    onId('reservationForm', 'submit', function(e) {
         Tables.submitReservation(e);
     });
 
     // Hero Reserve a Table button
-    document.querySelector('.hero-buttons .btn-secondary').addEventListener('click', () => {
-        document.getElementById('reservation').scrollIntoView({ behavior: 'smooth' });
+    var heroReserveBtn = document.querySelector('.hero-buttons .btn-secondary');
+    if (heroReserveBtn) heroReserveBtn.addEventListener('click', function() {
+        window.location.href = 'reservation.html';
     });
 
     // Backup data button (admin-only: the backup contains ALL users' PII)
-    document.getElementById('backupBtn').addEventListener('click', async () => {
+    onId('backupBtn', 'click', async function() {
         if (!Auth.isLoggedIn()) {
             showNotification('Please sign in first.', 'warning');
             return;
@@ -270,7 +280,7 @@ function setupModals() {
     });
 
     // Restore data from file (admin-only: it REPLACES all database data)
-    document.getElementById('restoreFileInput').addEventListener('change', async (e) => {
+    onId('restoreFileInput', 'change', async function(e) {
         if (!Auth.isLoggedIn()) {
             showNotification('Please sign in first.', 'warning');
             e.target.value = '';
@@ -309,7 +319,7 @@ function setupModals() {
             // Refresh current session
             await Auth.init();
             Cart.init();
-            Tables.renderTables();
+            if (document.getElementById('tablesGrid')) Tables.renderTables();
         } catch (err) {
             const cid = correlationId();
             console.error('Restore failed: [REDACTED] (correlation ID ' + cid + ')');
@@ -319,7 +329,7 @@ function setupModals() {
     });
 
     // Sign Up form
-    document.getElementById('signupForm').addEventListener('submit', async (e) => {
+    onId('signupForm', 'submit', async function(e) {
         e.preventDefault();
         const name = document.getElementById('signupName').value;
         const email = document.getElementById('signupEmail').value;
@@ -338,7 +348,7 @@ function setupModals() {
     });
 
     // Sign In form
-    document.getElementById('signinForm').addEventListener('submit', async (e) => {
+    onId('signinForm', 'submit', async function(e) {
         e.preventDefault();
         const emailOrName = document.getElementById('signinEmailOrName').value;
         const password = document.getElementById('signinPassword').value;
@@ -364,19 +374,19 @@ function setupModals() {
     });
 
     // Forgot Password - open modal
-    document.getElementById('forgotPasswordLink').addEventListener('click', (e) => {
+    onId('forgotPasswordLink', 'click', function(e) {
         e.preventDefault();
         document.getElementById('signinModal').style.display = 'none';
         document.getElementById('forgotModal').style.display = 'flex';
     });
 
     // Forgot Password - close modal
-    document.getElementById('closeForgotModal').addEventListener('click', () => {
+    onId('closeForgotModal', 'click', function() {
         document.getElementById('forgotModal').style.display = 'none';
     });
 
     // Forgot Password - find account form
-    document.getElementById('forgotForm').addEventListener('submit', async (e) => {
+    onId('forgotForm', 'submit', async function(e) {
         e.preventDefault();
         const identifier = document.getElementById('forgotIdentifier').value;
         const result = await Auth.forgotPassword(identifier);
@@ -401,14 +411,14 @@ function setupModals() {
     });
 
     // Reset Password - close modal (invalidate the one-time token)
-    document.getElementById('closeResetModal').addEventListener('click', () => {
+    onId('closeResetModal', 'click', function() {
         document.getElementById('resetModal').style.display = 'none';
         delete document.getElementById('resetForm').dataset.resetToken;
         delete document.getElementById('resetForm').dataset.userId;
     });
 
     // Reset Password - submit new password
-    document.getElementById('resetForm').addEventListener('submit', async (e) => {
+    onId('resetForm', 'submit', async function(e) {
         e.preventDefault();
         const userId = parseInt(e.target.dataset.userId);
         const resetToken = e.target.dataset.resetToken;
@@ -436,7 +446,7 @@ function setupModals() {
     });
 
     // Google buttons
-    document.getElementById('googleBtn').addEventListener('click', () => {
+    onId('googleBtn', 'click', function() {
         if (typeof google !== 'undefined' && google.accounts) {
             google.accounts.id.prompt((notification) => {
                 if (notification.isNotDisplayed() || notification.isSkippedMoment()) {
@@ -447,7 +457,7 @@ function setupModals() {
             showNotification('Google sign-in is loading, please try again in a moment.', 'info');
         }
     });
-    document.getElementById('googleSigninBtn').addEventListener('click', () => {
+    onId('googleSigninBtn', 'click', function() {
         if (typeof google !== 'undefined' && google.accounts) {
             google.accounts.id.prompt((notification) => {
                 if (notification.isNotDisplayed() || notification.isSkippedMoment()) {
@@ -463,6 +473,9 @@ function setupModals() {
 // Detect user location on load
 function detectLocation() {
     if (!navigator.geolocation) return;
+    var locationText = document.getElementById('locationText');
+    var locationBanner = document.getElementById('locationBanner');
+    if (!locationText || !locationBanner) return;
 
     navigator.geolocation.getCurrentPosition(
         async (position) => {
@@ -475,17 +488,17 @@ function detectLocation() {
                 const data = await response.json();
                 const address = data.display_name || `${latitude.toFixed(4)}, ${longitude.toFixed(4)}`;
                 const shortAddress = address.split(',').slice(0, 3).join(',');
-                document.getElementById('locationText').textContent = shortAddress;
-                document.getElementById('locationBanner').style.display = 'block';
+                locationText.textContent = shortAddress;
+                locationBanner.style.display = 'block';
             } catch (e) {
-                document.getElementById('locationText').textContent =
+                locationText.textContent =
                     `${latitude.toFixed(4)}, ${longitude.toFixed(4)}`;
-                document.getElementById('locationBanner').style.display = 'block';
+                locationBanner.style.display = 'block';
             }
         },
         () => {
-            document.getElementById('locationText').textContent = 'Location access denied';
-            document.getElementById('locationBanner').style.display = 'block';
+            locationText.textContent = 'Location access denied';
+            locationBanner.style.display = 'block';
         },
         { enableHighAccuracy: true, timeout: 10000 }
     );
@@ -684,14 +697,20 @@ function initGoogleSignIn() {
         use_fedcm_for_prompt: false
     });
 
-    google.accounts.id.renderButton(
-        document.getElementById('googleSignupContainer'),
-        { theme: 'outline', size: 'large', text: 'signup_with', width: 300 }
-    );
-    google.accounts.id.renderButton(
-        document.getElementById('googleSigninContainer'),
-        { theme: 'outline', size: 'large', text: 'signin_with', width: 300 }
-    );
+    var signupContainer = document.getElementById('googleSignupContainer');
+    if (signupContainer) {
+        google.accounts.id.renderButton(
+            signupContainer,
+            { theme: 'outline', size: 'large', text: 'signup_with', width: 300 }
+        );
+    }
+    var signinContainer = document.getElementById('googleSigninContainer');
+    if (signinContainer) {
+        google.accounts.id.renderButton(
+            signinContainer,
+            { theme: 'outline', size: 'large', text: 'signin_with', width: 300 }
+        );
+    }
 }
 
 // Callback after Google issues a JWT credential
@@ -699,8 +718,10 @@ async function handleGoogleCredential(response) {
     const result = await Auth.googleSignIn(response);
     if (result.success) {
         showNotification(result.message, 'success');
-        document.getElementById('signupModal').style.display = 'none';
-        document.getElementById('signinModal').style.display = 'none';
+        var signupModal = document.getElementById('signupModal');
+        var signinModal = document.getElementById('signinModal');
+        if (signupModal) signupModal.style.display = 'none';
+        if (signinModal) signinModal.style.display = 'none';
         Cart.init();
     } else {
         showNotification(result.message, 'error');
@@ -733,7 +754,9 @@ async function initApp() {
     setupPasswordToggles();
     detectLocation();
     initGoogleSignIn();
-    Tables.renderTables();
+    if (document.getElementById('tablesGrid')) {
+        Tables.renderTables();
+    }
 }
 
 // Run on DOM ready
