@@ -244,11 +244,7 @@ function setupModals() {
         Tables.submitReservation(e);
     });
 
-    // Hero Reserve a Table button
-    var heroReserveBtn = document.querySelector('.hero-buttons .btn-secondary');
-    if (heroReserveBtn) heroReserveBtn.addEventListener('click', function() {
-        window.location.href = 'reservation.html';
-    });
+    // Hero Reserve a Table button is now a direct <a> link to reservation.html
 
     // Backup data button (admin-only: the backup contains ALL users' PII)
     onId('backupBtn', 'click', async function() {
