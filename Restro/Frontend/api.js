@@ -1,5 +1,11 @@
 // API client — all data now lives on the server (PostgreSQL).
 // Sessions are HttpOnly cookies; the browser never sees tokens or hashes.
+// Format an amount in Nepalese Rupees (Rs.), e.g. Rs. 1,250
+function formatPrice(value) {
+  const n = Number(value || 0);
+  return 'Rs. ' + n.toLocaleString('en-IN', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+}
+
 const Api = {
   async request(path, opts = {}) {
     const res = await fetch(path, {

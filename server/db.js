@@ -58,7 +58,7 @@ async function initSchema() {
       user_phone TEXT NOT NULL,
       items JSONB NOT NULL,
       subtotal NUMERIC(10,2) NOT NULL,
-      delivery_charge NUMERIC(10,2) NOT NULL DEFAULT 1,
+      delivery_charge NUMERIC(10,2) NOT NULL DEFAULT 100,
       total NUMERIC(10,2) NOT NULL,
       payment_method TEXT NOT NULL CHECK (payment_method IN ('cod','esewa')),
       payment_status TEXT NOT NULL DEFAULT 'pending' CHECK (payment_status IN ('pending','paid','failed','cod_due')),

@@ -38,26 +38,26 @@ const Security = {
 };
 
 const MENU_ITEMS = [
-    { id: 1, name: "Momo", desc: "Steamed dumplings with spicy achar", price: 4.99, emoji: "&#127837;", image: "images/momo.jpg" },
-    { id: 2, name: "Dal Bhat", desc: "Lentil soup with rice, pickles & veggies", price: 5.99, emoji: "&#127834;", image: "images/thali.jpg" },
-    { id: 3, name: "Chow Mein", desc: "Stir-fried noodles with vegetables", price: 4.49, emoji: "&#127836;", image: "images/chowmein.jpg" },
-    { id: 4, name: "Sel Roti", desc: "Traditional Nepali rice bread ring", price: 3.99, emoji: "&#127838;", image: "images/selroti.jpg" },
-    { id: 5, name: "Chatamari", desc: "Newari rice crepe with toppings", price: 5.49, emoji: "&#127839;", image: "images/chatamari.jpg" },
-    { id: 6, name: "Thukpa", desc: "Tibetan-style noodle soup with chicken", price: 4.99, emoji: "&#127836;", image: "images/thukpa.jpg" },
-    { id: 7, name: "Newari Khaja Set", desc: "Beaten rice, choyla, bar & achar", price: 6.99, emoji: "&#127834;", image: "images/khaja-set.jpg" },
-    { id: 8, name: "Sekuwa", desc: "Grilled marinated meat skewers", price: 5.99, emoji: "&#127830;", image: "images/sekuwa.jpg" },
-    { id: 9, name: "Gundruk", desc: "Fermented leafy greens with soup", price: 3.49, emoji: "&#129388;", image: "images/gundruk.jpg" },
-    { id: 10, name: "Yomari", desc: "Sweet steamed dumpling with chaku", price: 3.99, emoji: "&#127847;", image: "images/yomari.jpg" },
-    { id: 11, name: "Bara", desc: "Lentil pancake, Newari style", price: 3.49, emoji: "&#127838;", image: "images/bara.jpg" },
-    { id: 12, name: "Dhido & Saag", desc: "Millet dough with mustard greens", price: 4.49, emoji: "&#129388;", image: "images/dhido.jpg" },
-    { id: 13, name: "Kwati", desc: "Mixed bean soup, festive special", price: 4.99, emoji: "&#127834;", image: "images/kwati.jpg" },
-    { id: 14, name: "Aloo Tama", desc: "Potato & bamboo shoot curry", price: 3.99, emoji: "&#129365;", image: "images/potato-curry.jpg" },
-    { id: 15, name: "Mutton Curry", desc: "Slow-cooked goat meat in spices", price: 7.99, emoji: "&#127830;", image: "images/mutton-curry.jpg" },
-    { id: 16, name: "Pork Choila", desc: "Spicy grilled pork with spices", price: 6.49, emoji: "&#127830;", image: "images/grilled-meat.jpg" },
-    { id: 17, name: "Juju Dhau", desc: "Famous Bhaktapur creamy yogurt", price: 2.99, emoji: "&#129371;", image: "images/juju-dhau.jpg" },
-    { id: 18, name: "Samosa (3pc)", desc: "Crispy pastry with spiced filling", price: 2.99, emoji: "&#127839;", image: "images/samosa.jpg" },
-    { id: 19, name: "Lassi", desc: "Traditional yogurt-based drink", price: 2.49, emoji: "&#129380;", image: "images/lassi.jpg" },
-    { id: 20, name: "Sikarni", desc: "Spiced yogurt with pepper & cumin", price: 2.99, emoji: "&#129371;", image: "images/juju-dhau.jpg" }
+    { id: 1, name: "Momo", desc: "Steamed dumplings with spicy achar", price: 250, emoji: "&#127837;", image: "images/momo.jpg" },
+    { id: 2, name: "Dal Bhat", desc: "Lentil soup with rice, pickles & veggies", price: 350, emoji: "&#127834;", image: "images/thali.jpg" },
+    { id: 3, name: "Chow Mein", desc: "Stir-fried noodles with vegetables", price: 280, emoji: "&#127836;", image: "images/chowmein.jpg" },
+    { id: 4, name: "Sel Roti", desc: "Traditional Nepali rice bread ring", price: 150, emoji: "&#127838;", image: "images/selroti.jpg" },
+    { id: 5, name: "Chatamari", desc: "Newari rice crepe with toppings", price: 300, emoji: "&#127839;", image: "images/chatamari.jpg" },
+    { id: 6, name: "Thukpa", desc: "Tibetan-style noodle soup with chicken", price: 300, emoji: "&#127836;", image: "images/thukpa.jpg" },
+    { id: 7, name: "Newari Khaja Set", desc: "Beaten rice, choyla, bar & achar", price: 450, emoji: "&#127834;", image: "images/khaja-set.jpg" },
+    { id: 8, name: "Sekuwa", desc: "Grilled marinated meat skewers", price: 400, emoji: "&#127830;", image: "images/sekuwa.jpg" },
+    { id: 9, name: "Gundruk", desc: "Fermented leafy greens with soup", price: 250, emoji: "&#129388;", image: "images/gundruk.jpg" },
+    { id: 10, name: "Yomari", desc: "Sweet steamed dumpling with chaku", price: 180, emoji: "&#127847;", image: "images/yomari.jpg" },
+    { id: 11, name: "Bara", desc: "Lentil pancake, Newari style", price: 200, emoji: "&#127838;", image: "images/bara.jpg" },
+    { id: 12, name: "Dhido & Saag", desc: "Millet dough with mustard greens", price: 300, emoji: "&#129388;", image: "images/dhido.jpg" },
+    { id: 13, name: "Kwati", desc: "Mixed bean soup, festive special", price: 250, emoji: "&#127834;", image: "images/kwati.jpg" },
+    { id: 14, name: "Aloo Tama", desc: "Potato & bamboo shoot curry", price: 280, emoji: "&#129365;", image: "images/potato-curry.jpg" },
+    { id: 15, name: "Mutton Curry", desc: "Slow-cooked goat meat in spices", price: 550, emoji: "&#127830;", image: "images/mutton-curry.jpg" },
+    { id: 16, name: "Pork Choila", desc: "Spicy grilled pork with spices", price: 450, emoji: "&#127830;", image: "images/grilled-meat.jpg" },
+    { id: 17, name: "Juju Dhau", desc: "Famous Bhaktapur creamy yogurt", price: 180, emoji: "&#129371;", image: "images/juju-dhau.jpg" },
+    { id: 18, name: "Samosa (3pc)", desc: "Crispy pastry with spiced filling", price: 150, emoji: "&#127839;", image: "images/samosa.jpg" },
+    { id: 19, name: "Lassi", desc: "Traditional yogurt-based drink", price: 200, emoji: "&#129380;", image: "images/lassi.jpg" },
+    { id: 20, name: "Sikarni", desc: "Spiced yogurt with pepper & cumin", price: 180, emoji: "&#129371;", image: "images/juju-dhau.jpg" }
 ];
 
 // Render menu grid with sanitized output
@@ -74,7 +74,7 @@ function renderMenu() {
                 <h3>${Security.escapeHTML(item.name)}</h3>
                 <p>${Security.escapeHTML(item.desc)}</p>
                 <div class="card-footer">
-                    <span class="price">$${item.price.toFixed(2)}</span>
+                    <span class="price">${formatPrice(item.price)}</span>
                     <button class="btn-add" data-item-id="${item.id}">&#128722;</button>
                 </div>
             </div>

@@ -104,7 +104,7 @@ const Cart = {
                     <div class="cart-item">
                         <div class="cart-item-info">
                             <span class="cart-item-name">${Security.escapeHTML(item.name)}</span>
-                            <span class="cart-item-price">$${(Number(item.price) * item.quantity).toFixed(2)}</span>
+                            <span class="cart-item-price">${formatPrice(Number(item.price) * item.quantity)}</span>
                         </div>
                         <div class="cart-item-controls">
                             <button class="qty-btn" data-action="decrement" data-id="${item.id}">-</button>
@@ -129,6 +129,6 @@ const Cart = {
             }
         }
 
-        if (cartTotal) cartTotal.textContent = `$${this.getTotal().toFixed(2)}`;
+        if (cartTotal) cartTotal.textContent = formatPrice(this.getTotal());
     }
 };

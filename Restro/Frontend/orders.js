@@ -1,6 +1,6 @@
 // Orders (server-backed). Prices/totals are computed on the server.
 const Orders = {
-    DELIVERY_CHARGE: 1,
+    DELIVERY_CHARGE: 100, // NPR
 
     async placeOrder() {
         if (!Auth.isLoggedIn()) { showNotification('Please sign in to place an order.', 'warning'); return; }
@@ -19,9 +19,9 @@ const Orders = {
         const subtotalEl = document.getElementById('checkoutSubtotal');
         const deliveryEl = document.getElementById('checkoutDeliveryCharge');
         const totalEl = document.getElementById('checkoutTotal');
-        if (subtotalEl) subtotalEl.textContent = '$' + subtotal.toFixed(2);
-        if (deliveryEl) deliveryEl.textContent = '$' + this.DELIVERY_CHARGE.toFixed(2);
-        if (totalEl) totalEl.textContent = '$' + (subtotal + this.DELIVERY_CHARGE).toFixed(2);
+        if (subtotalEl) subtotalEl.textContent = formatPrice(subtotal);
+        if (deliveryEl) deliveryEl.textContent = formatPrice(this.DELIVERY_CHARGE);
+        if (totalEl) totalEl.textContent = formatPrice(subtotal + this.DELIVERY_CHARGE);
         if (modal) modal.style.display = 'flex';
     },
 
@@ -124,16 +124,16 @@ const Orders = {
                 <div class="order-confirm-info">
                     <h3>Order #${order.id}</h3>
                     <p><strong>Status:</strong> <span class="status-badge status-${Security.escapeHTML(String(order.status))}">${Security.escapeHTML(String(order.status).toUpperCase())}</span></p>
-                    <p><strong>Total:</strong> $${Number(order.total).toFixed(2)}</p>
+                    <p><strong>Total:</strong> ${formatPrice(order.total)}</p>
                     <p><strong>Payment:</strong> ${Security.escapeHTML(this.paymentLabel(order.paymentMethod))}</p>
-                    <p><strong>Delivery Charge:</strong> $${Number(order.deliveryCharge || 0).toFixed(2)}</p>
+                    <p><strong>Delivery Charge:</strong> ${formatPrice(order.deliveryCharge || 0)}</p>
                     <p><strong>Phone:</strong> ${Security.escapeHTML(String(order.userPhone || ''))}</p>
                     <p><strong>Delivery Location:</strong></p>
                     <p class="location-text">${Security.escapeHTML(String((order.location && order.location.address) || ''))}</p>
                     <hr>
                     <p><strong>Items Ordered:</strong></p>
                     <ul class="order-items-list">
-                        ${(order.items || []).map(item => `<li>${Security.escapeHTML(String(item.name))} x${item.quantity} - $${Number(item.subtotal).toFixed(2)}</li>`).join('')}
+                        ${(order.items || []).map(item => `<li>${Security.escapeHTML(String(item.name))} x${item.quantity} - ${formatPrice(item.subtotal)}</li>`).join('')}
                     </ul>
                 </div>
             `;
@@ -156,7 +156,7 @@ const Orders = {
                             <span class="status-badge status-${Security.escapeHTML(String(order.status))}">${Security.escapeHTML(String(order.status).toUpperCase())}</span>
                         </div>
                         <p class="order-date">${new Date(order.date).toLocaleString()}</p>
-                        <p class="order-total">Total: $${Number(order.total).toFixed(2)}</p>
+                        <p class="order-total">Total: ${formatPrice(order.total)}</p>
                         <p class="order-location">Payment: ${Security.escapeHTML(this.paymentLabel(order.paymentMethod))}${order.paymentStatus ? ' (' + Security.escapeHTML(String(order.paymentStatus)) + ')' : ''}</p>
                         <p class="order-location">Phone: ${Security.escapeHTML(String(order.userPhone || 'N/A'))}</p>
                         <p class="order-location">${Security.escapeHTML(String((order.location && order.location.address) || '').substring(0, 60))}...</p>

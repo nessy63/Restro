@@ -110,6 +110,9 @@
     </div>
 
     <script>
+        // Format amounts in Nepalese Rupees (Rs.)
+        function formatPrice(value){ const n=Number(value||0); return 'Rs. ' + n.toLocaleString('en-IN',{minimumFractionDigits:0,maximumFractionDigits:2}); }
+
         // Minimal API client for admin page (standalone)
         const Api = {
           async request(path, opts = {}) {
@@ -157,12 +160,12 @@
                 <div class="stat-card"><h3>Delivered</h3><div class="stat-value" style="color:#4caf50">${delivered}</div></div>
                 <div class="stat-card"><h3>Reservations</h3><div class="stat-value" style="color:#90caf9">${reservations.filter(r=>r.status==='active').length}</div></div>
                 <div class="stat-card"><h3>Users</h3><div class="stat-value">${users.length}</div></div>
-                <div class="stat-card"><h3>Revenue</h3><div class="stat-value">$${revenue.toFixed(2)}</div></div>`;
+                <div class="stat-card"><h3>Revenue</h3><div class="stat-value">${formatPrice(revenue)}</div></div>`;
 
             document.getElementById('ordersBody').innerHTML = orders.length===0 ? '<tr><td colspan="10" class="empty-msg">No orders placed yet.</td></tr>' :
                 orders.map(o => {
                     const safeStatus = ['placed','delivering','delivered','cancelled'].includes(o.status)?o.status:'placed';
-                    const items = (o.items||[]).map(i=>`<li>${escapeHTML(String(i.name))} x${i.quantity} ($${Number(i.subtotal).toFixed(2)})</li>`).join('');
+                    const items = (o.items||[]).map(i=>`<li>${escapeHTML(String(i.name))} x${i.quantity} (${formatPrice(i.subtotal)})</li>`).join('');
                     const pay = o.paymentMethod==='esewa' ? 'eSewa' : (o.paymentMethod==='cod'?'Cash on Delivery':'-');
                     const addr = (o.location && o.location.address) ? o.location.address : '';
                     return `<tr>
@@ -170,7 +173,7 @@
                         <td>${escapeHTML(o.userName||'')}<br><small style="color:var(--text-muted)">${escapeHTML(o.userEmail||'')}</small></td>
                         <td>${escapeHTML(o.userPhone||'-')}</td>
                         <td class="items-cell"><ul>${items}</ul></td>
-                        <td><strong>$${Number(o.total).toFixed(2)}</strong></td>
+                        <td><strong>${formatPrice(o.total)}</strong></td>
                         <td>${escapeHTML(pay)}<br><small style="color:var(--text-muted)">${escapeHTML(o.paymentStatus||'')}</small></td>
                         <td class="location-cell">${escapeHTML(String(addr))}</td>
                         <td>${getStatusIcon(safeStatus)}</td>
@@ -188,7 +191,7 @@
                 users.map(u=>`<tr><td>${u.id}</td><td><strong>${escapeHTML(u.name||'')}</strong></td><td>${escapeHTML(u.email||'')}</td><td>${escapeHTML(u.phone||'-')}</td><td>${u.isAdmin?'<span style="color:#ffc107;font-weight:bold">Admin</span>':'User'}</td><td>${escapeHTML(u.provider||'local')}</td><td>${u.createdAt?new Date(u.createdAt).toLocaleString():''}</td></tr>`).join('');
 
             document.getElementById('cartBody').innerHTML = cart.length===0 ? '<tr><td colspan="5" class="empty-msg">No items in any cart.</td></tr>' :
-                cart.map(c=>`<tr><td>${c.id}</td><td>${c.userId}</td><td>${escapeHTML(c.name||'')}</td><td>$${Number(c.price).toFixed(2)}</td><td>${c.quantity}</td></tr>`).join('');
+                cart.map(c=>`<tr><td>${c.id}</td><td>${c.userId}</td><td>${escapeHTML(c.name||'')}</td><td>${formatPrice(c.price)}</td><td>${c.quantity}</td></tr>`).join('');
 
             document.getElementById('reservationsBody').innerHTML = reservations.length===0 ? '<tr><td colspan="10" class="empty-msg">No reservations yet.</td></tr>' :
                 reservations.map(r=>`<tr>

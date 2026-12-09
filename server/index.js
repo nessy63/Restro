@@ -12,29 +12,29 @@ const app = express();
 const PORT = process.env.PORT || 3000;
 const IS_PROD = process.env.NODE_ENV === 'production';
 const SESSION_DAYS = 7;
-const DELIVERY_CHARGE = 1;
+const DELIVERY_CHARGE = 100; // NPR
 
 const MENU = [
-  { id: 1, name: "Momo", price: 4.99 },
-  { id: 2, name: "Dal Bhat", price: 5.99 },
-  { id: 3, name: "Chow Mein", price: 4.49 },
-  { id: 4, name: "Sel Roti", price: 3.99 },
-  { id: 5, name: "Chatamari", price: 5.49 },
-  { id: 6, name: "Thukpa", price: 4.99 },
-  { id: 7, name: "Newari Khaja Set", price: 6.99 },
-  { id: 8, name: "Sekuwa", price: 5.99 },
-  { id: 9, name: "Gundruk", price: 3.49 },
-  { id: 10, name: "Yomari", price: 3.99 },
-  { id: 11, name: "Bara", price: 3.49 },
-  { id: 12, name: "Dhido & Saag", price: 4.49 },
-  { id: 13, name: "Kwati", price: 4.99 },
-  { id: 14, name: "Aloo Tama", price: 3.99 },
-  { id: 15, name: "Mutton Curry", price: 7.99 },
-  { id: 16, name: "Pork Choila", price: 6.49 },
-  { id: 17, name: "Juju Dhau", price: 2.99 },
-  { id: 18, name: "Samosa (3pc)", price: 2.99 },
-  { id: 19, name: "Lassi", price: 2.49 },
-  { id: 20, name: "Sikarni", price: 2.99 },
+  { id: 1, name: "Momo", price: 250 },
+  { id: 2, name: "Dal Bhat", price: 350 },
+  { id: 3, name: "Chow Mein", price: 280 },
+  { id: 4, name: "Sel Roti", price: 150 },
+  { id: 5, name: "Chatamari", price: 300 },
+  { id: 6, name: "Thukpa", price: 300 },
+  { id: 7, name: "Newari Khaja Set", price: 450 },
+  { id: 8, name: "Sekuwa", price: 400 },
+  { id: 9, name: "Gundruk", price: 250 },
+  { id: 10, name: "Yomari", price: 180 },
+  { id: 11, name: "Bara", price: 200 },
+  { id: 12, name: "Dhido & Saag", price: 300 },
+  { id: 13, name: "Kwati", price: 250 },
+  { id: 14, name: "Aloo Tama", price: 280 },
+  { id: 15, name: "Mutton Curry", price: 550 },
+  { id: 16, name: "Pork Choila", price: 450 },
+  { id: 17, name: "Juju Dhau", price: 180 },
+  { id: 18, name: "Samosa (3pc)", price: 150 },
+  { id: 19, name: "Lassi", price: 200 },
+  { id: 20, name: "Sikarni", price: 180 },
 ];
 const MENU_BY_ID = new Map(MENU.map(m => [m.id, m]));
 
