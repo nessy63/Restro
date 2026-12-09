@@ -3,13 +3,8 @@
 // ============================================================
 // Config guard — refuse to start if config.js is missing
 // ============================================================
-if (typeof CONFIG === 'undefined') {
-    document.body.innerHTML = '<div style="font-family:sans-serif;padding:40px;color:#e63946;text-align:center;">' +
-        '<h1>Configuration missing</h1><p>The file <code>config.js</code> was not found or failed to load. ' +
-        'Copy <code>config.example.js</code> to <code>config.js</code> and fill in real values, or configure the ' +
-        'environment variables on your hosting provider. The app will not start without it.</p></div>';
-    throw new Error('FATAL: config.js is missing. The app refused to start.');
-}
+// CONFIG is public-only ({ GOOGLE_CLIENT_ID }). The real value is fetched from /api/config.
+if (typeof CONFIG === 'undefined') { window.CONFIG = { GOOGLE_CLIENT_ID: '' }; }
 
 // ============================================================
 // Security Utilities
@@ -257,7 +252,10 @@ function setupModals() {
             return;
         }
         try {
-            const backup = await DB.exportBackup();
+            showNotification('Backups are managed via the admin panel / server database.', 'info');
+            return;
+            const backup = null; // retired: server owns the data now
+
             const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
@@ -303,19 +301,9 @@ function setupModals() {
         }
 
         try {
-            const text = await file.text();
-            const backup = JSON.parse(text);
-            const imported = await DB.importBackup(backup);
-
-            showNotification(
-                `Restored! Users: ${imported.users}, Orders: ${imported.orders}, Cart: ${imported.cart}, Reservations: ${imported.reservations}`,
-                'success'
-            );
-
-            // Refresh current session
-            await Auth.init();
-            Cart.init();
-            if (document.getElementById('tablesGrid')) Tables.renderTables();
+            showNotification('Restore is managed on the server. Use database backups instead.', 'info');
+            return;
+            // (dead code removed - server owns data)
         } catch (err) {
             const cid = correlationId();
             console.error('Restore failed: [REDACTED] (correlation ID ' + cid + ')');
@@ -503,7 +491,7 @@ function detectLocation() {
 // ============================================================
 // Google Identity Services (with nonce for CSRF protection)
 // ============================================================
-const GOOGLE_CLIENT_ID = CONFIG.GOOGLE_CLIENT_ID;
+let GOOGLE_CLIENT_ID = (window.CONFIG && window.CONFIG.GOOGLE_CLIENT_ID) || '';
 
 // ============================================================
 // Table Reservation Module
@@ -521,13 +509,10 @@ const Tables = {
     selectedTable: null,
 
     async getActiveReservations() {
-        const all = await DB.getAll('reservations');
-        const now = new Date();
-        return all.filter(r => {
-            if (r.status !== 'active') return false;
-            const resDateTime = new Date(r.date + 'T' + r.time);
-            return resDateTime > now;
-        });
+        try {
+            const { data } = await Api.get('/api/reservations/active');
+            return (data && data.reservations) ? data.reservations : [];
+        } catch (e) { return []; }
     },
 
     async renderTables() {
@@ -634,18 +619,18 @@ const Tables = {
             tableName: this.selectedTable.name,
             tableType: this.selectedTable.type,
             tableSeats: this.selectedTable.seats,
-            userId: Auth.getUser().id,
             userName: name,
             userPhone: phone,
-            userEmail: Auth.getUser().email,
             date: date,
             time: time,
             guests: parseInt(guests),
-            status: 'active',
-            createdAt: new Date().toISOString()
         };
 
-        await DB.add('reservations', reservation);
+        const { data } = await Api.post('/api/reservations', reservation);
+        if (!data.success) {
+            showNotification(data.message || 'Could not create reservation.', 'error');
+            return;
+        }
 
         document.getElementById('reservationModal').style.display = 'none';
         document.getElementById('reservationForm').reset();
@@ -661,14 +646,10 @@ const Tables = {
             return;
         }
 
-        const allRes = await DB.getAll('reservations');
-        const activeRes = allRes.filter(r => r.tableId === tableId && r.status === 'active');
-
-        if (activeRes.length === 0) return;
-
-        for (const res of activeRes) {
-            res.status = 'cancelled';
-            await DB.update('reservations', res);
+        const { data } = await Api.post('/api/reservations/cancel', { tableId });
+        if (!data.success) {
+            showNotification(data.message || 'Could not cancel reservation.', 'error');
+            return;
         }
 
         showNotification('Reservation cancelled.', 'info');
@@ -682,6 +663,8 @@ function initGoogleSignIn() {
         return;
     }
 
+    GOOGLE_CLIENT_ID = GOOGLE_CLIENT_ID || Auth.googleClientId || (window.CONFIG && window.CONFIG.GOOGLE_CLIENT_ID) || '';
+    if (!GOOGLE_CLIENT_ID) { setTimeout(initGoogleSignIn, 300); return; }
     const nonce = Security.getNonce();
 
     google.accounts.id.initialize({
@@ -742,7 +725,17 @@ function setupPasswordToggles() {
 
 // Initialize everything
 async function initApp() {
-    await DB.init();
+    // Handle payment gateway return (?payment=success|failed)
+    const params = new URLSearchParams(window.location.search);
+    const payment = params.get('payment');
+    if (payment === 'success') {
+        setTimeout(() => showNotification('Payment verified. Your order has been placed!', 'success'), 500);
+        window.history.replaceState({}, document.title, window.location.pathname);
+    } else if (payment === 'failed') {
+        setTimeout(() => showNotification('Payment was not completed. No order was charged.', 'error'), 500);
+        window.history.replaceState({}, document.title, window.location.pathname);
+    }
+    // Server owns the database (PostgreSQL).
     await Auth.init();
     await Cart.init();
     renderMenu();

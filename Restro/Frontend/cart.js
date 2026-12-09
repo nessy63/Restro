@@ -1,25 +1,24 @@
-// Cart module - manages shopping cart with IndexedDB persistence
+// Cart (server-backed). The server owns prices and quantities.
 const Cart = {
     items: [],
 
     async init() {
         if (Auth.isLoggedIn()) {
-            await this.loadFromDB();
+            await this.loadFromServer();
+        } else {
+            this.items = [];
         }
         this.updateUI();
     },
 
-    async loadFromDB() {
-        if (!Auth.isLoggedIn()) return;
-        const cartItems = await DB.getByIndex('cart', 'userId', Auth.getUser().id);
-        this.items = cartItems.map(item => ({
-            id: item.id,
-            itemId: item.itemId,
-            name: item.name,
-            price: item.price,
-            quantity: item.quantity,
-            image: item.image
-        }));
+    async loadFromServer() {
+        if (!Auth.isLoggedIn()) { this.items = []; return; }
+        try {
+            const { data } = await Api.get('/api/cart');
+            this.items = (data && data.items) ? data.items : [];
+        } catch (e) {
+            this.items = [];
+        }
     },
 
     async addItem(menuItem) {
@@ -28,80 +27,56 @@ const Cart = {
             openSigninModal();
             return;
         }
-
-        const existingIndex = this.items.findIndex(i => i.itemId === menuItem.id);
-
-        if (existingIndex >= 0) {
-            this.items[existingIndex].quantity += 1;
-            await DB.update('cart', {
-                id: this.items[existingIndex].id,
-                userId: Auth.getUser().id,
-                itemId: menuItem.id,
-                name: menuItem.name,
-                price: menuItem.price,
-                quantity: this.items[existingIndex].quantity,
-                image: menuItem.image
-            });
-        } else {
-            const cartItem = {
-                userId: Auth.getUser().id,
-                itemId: menuItem.id,
-                name: menuItem.name,
-                price: menuItem.price,
-                quantity: 1,
-                image: menuItem.image
-            };
-            const dbId = await DB.add('cart', cartItem);
-            cartItem.id = dbId;
-            this.items.push(cartItem);
+        const { data } = await Api.post('/api/cart/items', { itemId: menuItem.id, delta: 1 });
+        if (!data.success) {
+            showNotification(data.message || 'Could not add item.', 'error');
+            return;
         }
-
+        await this.loadFromServer();
         this.updateUI();
         showNotification(
-            Security.escapeHTML(menuItem.name) + ' added to cart! <button class="notification-cart-btn" onclick="document.getElementById(\'cartModal\').style.display=\'flex\'; Cart.updateUI();">&#128722; View Cart</button>',
+            menuItem.name + ' added to cart!',
             'success',
-            { html: true }
+            {
+                action: {
+                    label: '\u{1F6D2} View Cart',
+                    onClick: () => {
+                        document.getElementById('cartModal').style.display = 'flex';
+                        Cart.updateUI();
+                    }
+                }
+            }
         );
     },
 
     async removeItem(cartId) {
-        const index = this.items.findIndex(i => i.id === cartId);
-        if (index >= 0) {
-            await DB.delete('cart', cartId);
-            this.items.splice(index, 1);
-            this.updateUI();
-        }
+        await Api.del('/api/cart/items/' + encodeURIComponent(cartId));
+        await this.loadFromServer();
+        this.updateUI();
     },
 
     async updateQuantity(cartId, newQty) {
-        const item = this.items.find(i => i.id === cartId);
-        if (!item) return;
-
-        if (newQty <= 0) {
-            await this.removeItem(cartId);
-            return;
-        }
-
-        item.quantity = newQty;
-        await DB.update('cart', {
-            id: cartId,
-            userId: Auth.getUser().id,
-            itemId: item.itemId,
-            name: item.name,
-            price: item.price,
-            quantity: newQty,
-            image: item.image
-        });
+        const { data } = await Api.put('/api/cart/items/' + encodeURIComponent(cartId), { quantity: newQty });
+        if (!data.success && data.message) showNotification(data.message, 'error');
+        await this.loadFromServer();
         this.updateUI();
     },
 
     async clear() {
+        if (Auth.isLoggedIn()) {
+            try { await Api.del('/api/cart'); } catch (e) { /* ignore */ }
+        }
+        this.items = [];
+        this.updateUI();
+    },
+
+    clearLocal() {
         this.items = [];
         this.updateUI();
     },
 
     getTotal() {
-        return this.items.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+        return this.items.reduce((sum, item) => sum + (Number(item.price) * item.quantity), 0);
     },
 
     getItemCount() {
@@ -129,7 +104,7 @@ const Cart = {
                     <div class="cart-item">
                         <div class="cart-item-info">
                             <span class="cart-item-name">${Security.escapeHTML(item.name)}</span>
-                            <span class="cart-item-price">$${(item.price * item.quantity).toFixed(2)}</span>
+                            <span class="cart-item-price">$${(Number(item.price) * item.quantity).toFixed(2)}</span>
                         </div>
                         <div class="cart-item-controls">
                             <button class="qty-btn" data-action="decrement" data-id="${item.id}">-</button>
@@ -140,13 +115,14 @@ const Cart = {
                     </div>
                 `).join('');
 
-                // Attach event listeners safely
                 cartItemsList.querySelectorAll('[data-action]').forEach(btn => {
                     btn.addEventListener('click', () => {
-                        const id = parseInt(btn.dataset.id);
+                        const id = parseInt(btn.dataset.id, 10);
                         const action = btn.dataset.action;
-                        if (action === 'decrement') Cart.updateQuantity(id, Cart.items.find(i => i.id === id).quantity - 1);
-                        else if (action === 'increment') Cart.updateQuantity(id, Cart.items.find(i => i.id === id).quantity + 1);
+                        const current = Cart.items.find(i => i.id === id);
+                        if (!current) return;
+                        if (action === 'decrement') Cart.updateQuantity(id, current.quantity - 1);
+                        else if (action === 'increment') Cart.updateQuantity(id, current.quantity + 1);
                         else if (action === 'remove') Cart.removeItem(id);
                     });
                 });

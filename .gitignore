@@ -1,22 +1,18 @@
-# Dependencies
-node_modules/
-
-# Environment and secrets
+# Secrets / local config
+Restro/config.js
 .env
 .env.*
-config.js
+!.env.example
 
-# Google OAuth credentials (NEVER commit these)
-client_secret*.json
-*client_secret*.json
+# Node
+node_modules/
+npm-debug.log*
 
-# OS files
+# OS / editor
 .DS_Store
 Thumbs.db
-
-# Editor files
-.vscode/
 .idea/
-*.swp
-*.swo
-*~
+.vscode/
+
+# Local db artifacts
+*.sqlite

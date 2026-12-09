@@ -160,7 +160,7 @@ const DB = {
 
     // Import data from JSON backup
     async importBackup(backup) {
-        if (!backup || !backup.data) {
+        if (!backup || !backup.data || typeof backup.data !== 'object') {
             throw new Error('Invalid backup file.');
         }
 
@@ -175,10 +175,31 @@ const DB = {
             await this.clearStore(storeName);
 
             // Re-insert all items
-            for (const item of items) {
-                const data = { ...item };
-                await this.add(storeName, data);
-                imported[storeName]++;
+            for (const raw of items) {
+                if (!raw || typeof raw !== 'object' || Array.isArray(raw)) continue;
+                const data = { ...raw };
+
+                // Never trust credential material from a backup file. Force every
+                // imported user to reset their password (same as export does).
+                if (storeName === 'users') {
+                    delete data.password;
+                    delete data.salt;
+                    delete data.sessionTokenHash;
+                    delete data.resetTokenHash;
+                    delete data.resetTokenExpiry;
+                    // Preserve explicit admin flag only when it's a boolean true;
+                    // never let a backup inject arbitrary privilege-like fields.
+                    data.isAdmin = data.isAdmin === true;
+                    data.passwordResetRequired = true;
+                }
+
+                try {
+                    await this.add(storeName, data);
+                    imported[storeName]++;
+                } catch (e) {
+                    // Skip malformed/duplicate records but keep importing the rest
+                    console.warn('Skipped invalid record during restore.');
+                }
             }
         }
 

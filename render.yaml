@@ -1,40 +1,48 @@
+# Delicious Restaurant — production deployment on Render
+# One web service (Express API + static frontend) backed by managed PostgreSQL.
+# Apply via Render Dashboard → New → Blueprint, or manually create the two resources below.
+
+databases:
+  - name: delicious-restaurant-db
+    databaseName: delicious_restaurant
+    user: restro
+    plan: free
+
 services:
-  - type: static
+  - type: web
     name: delicious-restaurant
-    runtime: static
-    buildCommand: ./build.sh
-    staticPublishPath: ./Restro
-    routes:
-      - type: rewrite
-        source: /reservation.html
-        destination: /reservation.html
-      - type: rewrite
-        source: /admin.html
-        destination: /admin.html
-      - type: rewrite
-        source: /*
-        destination: /index.html
-    headers:
-      # Security headers applied to every response (HSTS only works as an HTTP header, not a meta tag)
-      - path: /*
-        name: Strict-Transport-Security
-        value: max-age=31536000; includeSubDomains
-      - path: /*
-        name: X-Content-Type-Options
-        value: nosniff
-      - path: /*
-        name: X-Frame-Options
-        value: DENY
-      - path: /*
-        name: Referrer-Policy
-        value: strict-origin-when-cross-origin
-      - path: /*
-        name: Content-Security-Policy
-        value: "default-src 'self'; script-src 'self' 'unsafe-inline' https://accounts.google.com; img-src 'self' data: https://*.googleusercontent.com https://*.gstatic.com; style-src 'self' 'unsafe-inline'; font-src 'self' https://fonts.gstatic.com; connect-src 'self' https://nominatim.openstreetmap.org https://accounts.google.com https://www.googleapis.com; frame-src https://accounts.google.com; object-src 'none'; base-uri 'self'; frame-ancestors 'none'"
+    runtime: node
+    region: singapore
+    plan: free
+    buildCommand: npm ci --omit=dev
+    startCommand: node server/index.js
+    healthCheckPath: /api/config
     envVars:
-      - key: GOOGLE_CLIENT_ID
-        sync: false
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: 20
+      - key: DATABASE_URL
+        fromDatabase:
+          name: delicious-restaurant-db
+          property: connectionString
+      - key: PGSSLMODE
+        value: require
+      # Set these in the Render Dashboard (never commit real values):
       - key: ADMIN_EMAIL
         sync: false
       - key: ADMIN_PASSWORD
         sync: false
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: PUBLIC_BASE_URL
+        sync: false
+      # eSewa (leave secret empty to disable online payment — Cash on Delivery still works)
+      - key: ESEWA_PRODUCT_CODE
+        value: EPAYTEST
+      - key: ESEWA_SECRET_KEY
+        sync: false
+      - key: ESEWA_FORM_URL
+        value: https://rc-epay.esewa.com.np/api/epay/main/v2/form
+      - key: ESEWA_STATUS_URL
+        value: https://rc.esewa.com.np/api/epay/transaction/status/

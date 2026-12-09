@@ -13,13 +13,17 @@
 
         // Admin credentials (used for admin.html panel login)
         // IMPORTANT: For production, replace this with a real backend auth system.
+        // Only a SHA-256 hash of the admin password is stored here — never plaintext.
+        // On Render, build.sh hashes ADMIN_PASSWORD from env vars automatically.
+        // Locally, generate it with:
+        //   printf '%s' 'your-admin-password' | sha256sum
         ADMIN_EMAIL: 'admin@restaurant.com',
-        ADMIN_PASSWORD: 'CHANGE_ME_TO_A_STRONG_PASSWORD',
+        ADMIN_PASSWORD_HASH: 'CHANGE_ME_TO_A_STRONG_PASSWORD_HASH',
     };
 
     // Runtime guard: refuse to start if any critical value is missing/placeholder.
-    const REQUIRED = ['GOOGLE_CLIENT_ID', 'ADMIN_EMAIL', 'ADMIN_PASSWORD'];
-    const PLACEHOLDERS = ['YOUR_GOOGLE_CLIENT_ID.apps.googleusercontent.com', 'CHANGE_ME_TO_A_STRONG_PASSWORD', 'Admin@123', 'admin@restaurant.com'];
+    const REQUIRED = ['GOOGLE_CLIENT_ID', 'ADMIN_EMAIL', 'ADMIN_PASSWORD_HASH'];
+    const PLACEHOLDERS = ['YOUR_GOOGLE_CLIENT_ID.apps.googleusercontent.com', 'CHANGE_ME_TO_A_STRONG_PASSWORD_HASH', 'CHANGE_ME_TO_A_STRONG_PASSWORD', 'Admin@123', 'admin@restaurant.com'];
     for (const key of REQUIRED) {
         const val = CONFIG[key];
         if (!val || PLACEHOLDERS.includes(val)) {
